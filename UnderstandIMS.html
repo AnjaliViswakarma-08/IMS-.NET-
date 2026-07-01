@@ -1,0 +1,1434 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>UnderstandIMS - Visual Guide to the IMS ASP.NET Core Backend</title>
+  <style>
+    :root {
+      --bg: #0b1020;
+      --bg2: #111936;
+      --panel: rgba(17, 25, 54, 0.88);
+      --panel-2: rgba(18, 28, 61, 0.96);
+      --card: rgba(20, 31, 68, 0.92);
+      --line: rgba(138, 160, 255, 0.16);
+      --line-strong: rgba(138, 160, 255, 0.28);
+      --text: #ecf2ff;
+      --muted: #b4c0e8;
+      --soft: #8794c7;
+      --accent: #7dd3fc;
+      --accent-2: #9b8cff;
+      --accent-3: #4ade80;
+      --warn: #fbbf24;
+      --danger: #fb7185;
+      --code-bg: #08101f;
+      --code-line: rgba(255,255,255,0.06);
+      --shadow: 0 24px 64px rgba(0, 0, 0, 0.45);
+      --radius: 20px;
+      --radius-sm: 14px;
+      --mono: 'Cascadia Code', 'Consolas', 'SFMono-Regular', monospace;
+      --sans: 'Segoe UI', 'Inter', 'Arial', sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      font-family: var(--sans);
+      background:
+        radial-gradient(circle at top left, rgba(125, 211, 252, 0.18), transparent 28%),
+        radial-gradient(circle at top right, rgba(155, 140, 255, 0.16), transparent 24%),
+        radial-gradient(circle at bottom left, rgba(74, 222, 128, 0.10), transparent 26%),
+        linear-gradient(180deg, #060913 0%, #0b1020 40%, #070b15 100%);
+      color: var(--text);
+      line-height: 1.65;
+    }
+
+    .hero {
+      position: relative;
+      overflow: hidden;
+      border-bottom: 1px solid var(--line);
+      background:
+        linear-gradient(135deg, rgba(125, 211, 252, 0.10), rgba(155, 140, 255, 0.08)),
+        linear-gradient(180deg, rgba(11, 16, 32, 0.90), rgba(11, 16, 32, 0.55));
+    }
+
+    .hero::before,
+    .hero::after {
+      content: '';
+      position: absolute;
+      border-radius: 50%;
+      filter: blur(24px);
+      opacity: 0.65;
+      pointer-events: none;
+    }
+
+    .hero::before {
+      width: 300px;
+      height: 300px;
+      background: rgba(125, 211, 252, 0.18);
+      top: -80px;
+      right: -80px;
+    }
+
+    .hero::after {
+      width: 240px;
+      height: 240px;
+      background: rgba(155, 140, 255, 0.18);
+      bottom: -100px;
+      left: -90px;
+    }
+
+    .wrap {
+      width: min(1500px, calc(100% - 32px));
+      margin: 0 auto;
+    }
+
+    .hero-grid {
+      display: grid;
+      grid-template-columns: 1.5fr 0.9fr;
+      gap: 24px;
+      padding: 42px 0 28px;
+      align-items: stretch;
+    }
+
+    .hero-copy,
+    .hero-panel,
+    .section,
+    .toc,
+    .mini-card,
+    .code-box,
+    .flow-node,
+    .metric,
+    .table,
+    .compare-card {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(12px);
+    }
+
+    .hero-copy {
+      border-radius: 28px;
+      padding: 34px;
+    }
+
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      color: var(--accent);
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      font-size: 12px;
+      font-weight: 700;
+      margin-bottom: 18px;
+    }
+
+    .eyebrow::before {
+      content: '';
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: linear-gradient(180deg, var(--accent), var(--accent-2));
+      box-shadow: 0 0 0 6px rgba(125, 211, 252, 0.12);
+    }
+
+    h1, h2, h3, h4 {
+      margin: 0;
+      line-height: 1.15;
+    }
+
+    h1 {
+      font-size: clamp(2.2rem, 5vw, 4.8rem);
+      letter-spacing: -0.04em;
+      margin-bottom: 16px;
+    }
+
+    .lead {
+      color: var(--muted);
+      font-size: 1.05rem;
+      max-width: 78ch;
+      margin-bottom: 22px;
+    }
+
+    .hero-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-top: 22px;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      padding: 12px 16px;
+      border-radius: 999px;
+      text-decoration: none;
+      color: var(--text);
+      border: 1px solid var(--line-strong);
+      background: linear-gradient(180deg, rgba(125,211,252,0.12), rgba(125,211,252,0.06));
+      transition: transform .18s ease, border-color .18s ease, background .18s ease;
+    }
+
+    .btn:hover {
+      transform: translateY(-1px);
+      border-color: rgba(125, 211, 252, 0.45);
+      background: linear-gradient(180deg, rgba(125,211,252,0.2), rgba(125,211,252,0.08));
+    }
+
+    .btn.secondary {
+      background: linear-gradient(180deg, rgba(155,140,255,0.12), rgba(155,140,255,0.06));
+    }
+
+    .hero-panel {
+      border-radius: 28px;
+      padding: 24px;
+      display: grid;
+      gap: 14px;
+      align-content: start;
+    }
+
+    .stat-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .metric {
+      border-radius: 18px;
+      padding: 16px;
+      background: rgba(255,255,255,0.03);
+    }
+
+    .metric .label {
+      color: var(--soft);
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      margin-bottom: 6px;
+    }
+
+    .metric .value {
+      font-size: 1.25rem;
+      font-weight: 700;
+    }
+
+    .metric .hint {
+      margin-top: 6px;
+      color: var(--muted);
+      font-size: 0.92rem;
+    }
+
+    .pill-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 9px 12px;
+      border-radius: 999px;
+      border: 1px solid var(--line);
+      background: rgba(255,255,255,0.03);
+      color: var(--muted);
+      font-size: 0.92rem;
+    }
+
+    .pill strong {
+      color: var(--text);
+      font-weight: 600;
+    }
+
+    .nav {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      border-bottom: 1px solid var(--line);
+      background: rgba(6, 9, 19, 0.92);
+      backdrop-filter: blur(12px);
+    }
+
+    .nav .wrap {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      padding: 10px 0;
+      align-items: center;
+    }
+
+    .nav a {
+      color: var(--muted);
+      text-decoration: none;
+      padding: 8px 12px;
+      border-radius: 999px;
+      border: 1px solid transparent;
+    }
+
+    .nav a:hover {
+      color: var(--text);
+      border-color: var(--line);
+      background: rgba(255,255,255,0.03);
+    }
+
+    main { padding: 28px 0 54px; }
+
+    .section {
+      border-radius: 26px;
+      padding: 24px;
+      margin: 18px 0;
+    }
+
+    .section-header {
+      display: flex;
+      justify-content: space-between;
+      gap: 16px;
+      align-items: end;
+      margin-bottom: 18px;
+      flex-wrap: wrap;
+    }
+
+    .section-header p {
+      margin: 0;
+      color: var(--muted);
+      max-width: 90ch;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+    }
+
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 16px;
+    }
+
+    .grid-4 {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 16px;
+    }
+
+    .mini-card {
+      border-radius: 20px;
+      padding: 18px;
+      background: rgba(255,255,255,0.03);
+    }
+
+    .mini-card h3 {
+      margin-bottom: 8px;
+      font-size: 1.05rem;
+    }
+
+    .mini-card p,
+    .mini-card ul {
+      margin: 0;
+      color: var(--muted);
+    }
+
+    .mini-card ul {
+      padding-left: 20px;
+    }
+
+    .toc {
+      border-radius: 22px;
+      padding: 18px;
+      position: sticky;
+      top: 76px;
+    }
+
+    .toc h3 {
+      margin-bottom: 10px;
+      font-size: 1rem;
+    }
+
+    .toc a {
+      display: block;
+      color: var(--muted);
+      text-decoration: none;
+      padding: 8px 0;
+      border-bottom: 1px dashed rgba(255,255,255,0.08);
+    }
+
+    .toc a:hover { color: var(--text); }
+
+    .layout {
+      display: grid;
+      grid-template-columns: 300px minmax(0, 1fr);
+      gap: 18px;
+      align-items: start;
+    }
+
+    .code-box {
+      border-radius: 20px;
+      overflow: hidden;
+    }
+
+    .code-box header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      padding: 14px 16px;
+      background: rgba(255,255,255,0.03);
+      border-bottom: 1px solid var(--line);
+    }
+
+    .code-box header span {
+      color: var(--soft);
+      font-size: 0.9rem;
+    }
+
+    pre {
+      margin: 0;
+      overflow: auto;
+      background: var(--code-bg);
+      padding: 18px 18px 20px;
+      font-family: var(--mono);
+      font-size: 0.88rem;
+      line-height: 1.62;
+      color: #e5ecff;
+    }
+
+    code { font-family: var(--mono); }
+
+    .comment { color: #8ba3ff; }
+    .keyword { color: #7dd3fc; }
+    .type { color: #c4b5fd; }
+    .string { color: #86efac; }
+    .number { color: #fbbf24; }
+    .symbol { color: #fca5a5; }
+
+    .flow {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 10px;
+      margin-top: 14px;
+    }
+
+    .flow-node {
+      border-radius: 16px;
+      padding: 14px;
+      background: rgba(255,255,255,0.04);
+      text-align: center;
+      min-height: 110px;
+      display: grid;
+      place-items: center;
+      gap: 6px;
+      position: relative;
+    }
+
+    .flow-node::after {
+      content: '→';
+      position: absolute;
+      right: -12px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: rgba(255,255,255,0.4);
+      font-size: 1.5rem;
+    }
+
+    .flow-node:last-child::after { content: ''; }
+    .flow-node .tag { color: var(--accent); font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.08em; }
+    .flow-node .title { font-weight: 700; }
+    .flow-node .desc { color: var(--muted); font-size: 0.88rem; }
+
+    .compare-card {
+      border-radius: 20px;
+      padding: 18px;
+      background: rgba(255,255,255,0.03);
+    }
+
+    .compare-card h3 {
+      margin-bottom: 10px;
+      font-size: 1.02rem;
+    }
+
+    .compare-card ul {
+      margin: 0;
+      padding-left: 20px;
+      color: var(--muted);
+    }
+
+    .compare-card li { margin-bottom: 6px; }
+
+    .table {
+      border-radius: 20px;
+      overflow: hidden;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      background: rgba(255,255,255,0.02);
+    }
+
+    th, td {
+      padding: 14px 14px;
+      text-align: left;
+      vertical-align: top;
+      border-bottom: 1px solid var(--line);
+    }
+
+    th {
+      font-size: 0.82rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--soft);
+      background: rgba(255,255,255,0.04);
+    }
+
+    td { color: var(--muted); }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      background: rgba(125,211,252,0.12);
+      color: #bdeeff;
+      border: 1px solid rgba(125,211,252,0.2);
+    }
+
+    .badge.green { background: rgba(74,222,128,0.12); color: #bdfdd0; border-color: rgba(74,222,128,0.2); }
+    .badge.purple { background: rgba(155,140,255,0.12); color: #e4dcff; border-color: rgba(155,140,255,0.2); }
+    .badge.orange { background: rgba(251,191,36,0.12); color: #ffe6ab; border-color: rgba(251,191,36,0.2); }
+
+    .callout {
+      border-left: 4px solid var(--accent);
+      padding: 14px 16px;
+      background: rgba(125,211,252,0.08);
+      border-radius: 14px;
+      color: var(--muted);
+      margin: 12px 0;
+    }
+
+    .warning {
+      border-left-color: var(--warn);
+      background: rgba(251,191,36,0.08);
+    }
+
+    .danger {
+      border-left-color: var(--danger);
+      background: rgba(251,113,133,0.08);
+    }
+
+    .chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    .chip {
+      padding: 7px 10px;
+      border-radius: 999px;
+      background: rgba(255,255,255,0.04);
+      border: 1px solid var(--line);
+      color: var(--muted);
+      font-size: 0.86rem;
+    }
+
+    .accordion {
+      display: grid;
+      gap: 12px;
+    }
+
+    details {
+      border-radius: 18px;
+      border: 1px solid var(--line);
+      background: rgba(255,255,255,0.03);
+      overflow: hidden;
+    }
+
+    summary {
+      cursor: pointer;
+      list-style: none;
+      padding: 16px 18px;
+      font-weight: 700;
+    }
+
+    summary::-webkit-details-marker { display: none; }
+
+    details .content {
+      padding: 0 18px 18px;
+      color: var(--muted);
+    }
+
+    .footer-space { height: 32px; }
+
+    .flow-wrap {
+      overflow-x: auto;
+      padding-bottom: 8px;
+    }
+
+    .ascii-box {
+      font-family: var(--mono);
+      white-space: pre;
+      overflow: auto;
+      background: #050a16;
+      color: #d9e6ff;
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      padding: 18px;
+      line-height: 1.45;
+    }
+
+    .small {
+      font-size: 0.92rem;
+      color: var(--soft);
+    }
+
+    @media (max-width: 1200px) {
+      .hero-grid,
+      .layout,
+      .grid-4,
+      .grid-3,
+      .grid-2 {
+        grid-template-columns: 1fr;
+      }
+
+      .flow {
+        grid-template-columns: 1fr;
+      }
+
+      .flow-node::after {
+        content: '↓';
+        right: 50%;
+        top: auto;
+        bottom: -16px;
+        transform: translateX(50%);
+      }
+
+      .toc { position: static; }
+    }
+
+    @media (max-width: 720px) {
+      .wrap { width: min(100% - 20px, 1500px); }
+      .hero-copy, .hero-panel, .section { padding: 18px; }
+      h1 { font-size: 2.2rem; }
+      pre { font-size: 0.8rem; }
+    }
+  </style>
+</head>
+<body>
+  <header class="hero">
+    <div class="wrap hero-grid">
+      <div class="hero-copy">
+        <div class="eyebrow">UnderstandIMS</div>
+        <h1>Visual mental model for the IMS backend from a Spring Boot brain to a .NET brain</h1>
+        <p class="lead">
+          This page is a guided map of the actual <strong>IMS</strong> repository. It shows the architecture, the request flow, the code layers, the database thinking, the order processing logic, the security model, and the small but important differences between Spring Boot and ASP.NET Core so you can read the project as a Java/Spring developer and still understand every moving part.
+        </p>
+        <p class="lead">
+          Think of this as an interactive “walkthrough + cheat sheet + architecture poster” built directly from the code in this repo, not a generic tutorial.
+        </p>
+        <div class="hero-actions">
+          <a class="btn" href="#big-picture">Start with the Big Picture</a>
+          <a class="btn secondary" href="#spring-vs-dotnet">Spring Boot to .NET Shift</a>
+          <a class="btn secondary" href="#code-tour">Code Tour</a>
+        </div>
+      </div>
+
+      <aside class="hero-panel">
+        <div class="stat-grid">
+          <div class="metric">
+            <div class="label">Backend style</div>
+            <div class="value">Clean layered API</div>
+            <div class="hint">Controllers, services, repositories, DTOs, middleware</div>
+          </div>
+          <div class="metric">
+            <div class="label">Framework</div>
+            <div class="value">ASP.NET Core 10</div>
+            <div class="hint">Modern minimal-host startup with DI</div>
+          </div>
+          <div class="metric">
+            <div class="label">Database</div>
+            <div class="value">SQL Server</div>
+            <div class="hint">EF Core + stored procedure reporting</div>
+          </div>
+          <div class="metric">
+            <div class="label">Security</div>
+            <div class="value">JWT + RBAC</div>
+            <div class="hint">Admin, Manager, Employee roles</div>
+          </div>
+        </div>
+        <div class="pill-row">
+          <div class="pill"><strong>Swagger</strong> as test UI</div>
+          <div class="pill"><strong>AutoMapper</strong> for DTO mapping</div>
+          <div class="pill"><strong>FluentValidation</strong> for rules</div>
+          <div class="pill"><strong>Middleware</strong> for errors</div>
+        </div>
+      </aside>
+    </div>
+  </header>
+
+  <nav class="nav">
+    <div class="wrap">
+      <a href="#big-picture">Big Picture</a>
+      <a href="#spring-vs-dotnet">Spring vs .NET</a>
+      <a href="#project-map">Project Map</a>
+      <a href="#startup">Startup Pipeline</a>
+      <a href="#code-tour">Code Tour</a>
+      <a href="#entities">Entities</a>
+      <a href="#order-flow">Order Flow</a>
+      <a href="#security">Security</a>
+      <a href="#database">Database</a>
+      <a href="#docs">Docs</a>
+    </div>
+  </nav>
+
+  <main class="wrap">
+    <div class="layout">
+      <aside class="toc">
+        <h3>Quick Index</h3>
+        <a href="#what-this-project-is">What this project is</a>
+        <a href="#big-picture">Big picture</a>
+        <a href="#spring-vs-dotnet">Spring Boot to .NET shift</a>
+        <a href="#project-map">Folder map</a>
+        <a href="#startup">Program.cs startup</a>
+        <a href="#code-tour">Code tour</a>
+        <a href="#entities">Entities and DTOs</a>
+        <a href="#validation">Validation</a>
+        <a href="#order-flow">Order processing</a>
+        <a href="#security">JWT and RBAC</a>
+        <a href="#reporting">Stored procedure reporting</a>
+        <a href="#database">Database model</a>
+        <a href="#docs">What to read next</a>
+      </aside>
+
+      <div>
+        <section id="what-this-project-is" class="section">
+          <div class="section-header">
+            <div>
+              <h2>What this project is</h2>
+              <p>The repository is a backend-only inventory management system. The UI is Swagger. The code is intentionally layered so every concern is isolated and testable.</p>
+            </div>
+            <span class="badge green">Backend only</span>
+          </div>
+          <div class="grid-3">
+            <div class="mini-card">
+              <h3>Inventory domain</h3>
+              <p>Manage users, products, suppliers, orders, order items, and reporting.</p>
+            </div>
+            <div class="mini-card">
+              <h3>Production style</h3>
+              <p>Uses DI, middleware, validation, JWT auth, role rules, and structured response wrappers.</p>
+            </div>
+            <div class="mini-card">
+              <h3>Assignment plus</h3>
+              <p>Built beyond bare CRUD: includes transactional order handling, stock protection, stored procedure reporting, and documentation.</p>
+            </div>
+          </div>
+          <div class="callout">
+            Your first mental rule: in ASP.NET Core, the <strong>controller</strong> is not the main brain. The <strong>service</strong> is the brain, the <strong>repository</strong> is the data access layer, and <strong>Program.cs</strong> wires the whole application together.
+          </div>
+        </section>
+
+        <section id="big-picture" class="section">
+          <div class="section-header">
+            <div>
+              <h2>Big picture architecture</h2>
+              <p>This is the end-to-end request path the code follows. If you can read this flow, you can read the whole app.</p>
+            </div>
+            <span class="badge purple">Main flow</span>
+          </div>
+
+          <div class="flow-wrap">
+            <div class="flow">
+              <div class="flow-node">
+                <div class="tag">1</div>
+                <div class="title">Swagger / HTTP</div>
+                <div class="desc">User sends request</div>
+              </div>
+              <div class="flow-node">
+                <div class="tag">2</div>
+                <div class="title">Controller</div>
+                <div class="desc">Receives route, returns response envelope</div>
+              </div>
+              <div class="flow-node">
+                <div class="tag">3</div>
+                <div class="title">Validation + Middleware</div>
+                <div class="desc">Checks input and handles errors globally</div>
+              </div>
+              <div class="flow-node">
+                <div class="tag">4</div>
+                <div class="title">Service Layer</div>
+                <div class="desc">Business logic, transactions, rules</div>
+              </div>
+              <div class="flow-node">
+                <div class="tag">5</div>
+                <div class="title">Repository + EF Core</div>
+                <div class="desc">Queries SQL Server and commits changes</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="grid-2" style="margin-top: 16px;">
+            <div class="mini-card">
+              <h3>How to read this like a Spring developer</h3>
+              <ul>
+                <li>Controller = Spring <strong>@RestController</strong></li>
+                <li>Service = Spring <strong>@Service</strong></li>
+                <li>Repository = Spring <strong>@Repository</strong> or Spring Data interface</li>
+                <li>Program.cs = Spring <strong>@Configuration</strong> + <strong>main()</strong> + security config + bean registration</li>
+              </ul>
+            </div>
+            <div class="mini-card">
+              <h3>What is different from Spring Boot?</h3>
+              <ul>
+                <li>No annotation scanning for everything; startup config is explicit in <strong>Program.cs</strong></li>
+                <li>Dependency injection is built into the framework and is registered via <strong>builder.Services</strong></li>
+                <li>Validation is not automatic by default unless you wire it in</li>
+                <li>Swagger is built through Swashbuckle, not SpringDoc</li>
+              </ul>
+            </div>
+          </div>
+        </section>
+
+        <section id="spring-vs-dotnet" class="section">
+          <div class="section-header">
+            <div>
+              <h2>Spring Boot to .NET shift in thinking</h2>
+              <p>This is the part that usually blocks Spring developers. The code becomes much easier once you translate the mental model.</p>
+            </div>
+            <span class="badge orange">Mindset shift</span>
+          </div>
+
+          <div class="grid-2">
+            <div class="compare-card">
+              <h3>Concept translation map</h3>
+              <table>
+                <thead>
+                  <tr><th>Spring Boot</th><th>ASP.NET Core equivalent</th></tr>
+                </thead>
+                <tbody>
+                  <tr><td>@SpringBootApplication</td><td>Program.cs startup pipeline</td></tr>
+                  <tr><td>@RestController</td><td>[ApiController] controller class</td></tr>
+                  <tr><td>@RequestMapping</td><td>[Route(...)]</td></tr>
+                  <tr><td>@GetMapping / @PostMapping</td><td>[HttpGet] / [HttpPost]</td></tr>
+                  <tr><td>@Service</td><td>Service class registered in DI</td></tr>
+                  <tr><td>@Repository</td><td>Repository class registered in DI</td></tr>
+                  <tr><td>Spring Data JPA</td><td>EF Core + DbContext + LINQ</td></tr>
+                  <tr><td>Bean validation</td><td>FluentValidation / data annotations</td></tr>
+                  <tr><td>Spring Security JWT</td><td>JWT Bearer middleware + authorization</td></tr>
+                  <tr><td>Global exception handler</td><td>Custom middleware</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <div class="compare-card">
+              <h3>How to think now</h3>
+              <ul>
+                <li><strong>In Spring</strong>, a lot of magic feels automatic because annotations and starters wire things behind the scenes.</li>
+                <li><strong>In .NET</strong>, the wiring is very visible in the startup file, and that is a feature: the app is easier to reason about once you know where registration lives.</li>
+                <li><strong>Program.cs</strong> is not just entrypoint code. It is where authentication, authorization, Swagger, DI, and middleware are all composed.</li>
+                <li><strong>DbContext</strong> is your persistence unit. It is the closest mental match to a JPA persistence context, but with a different API style.</li>
+                <li><strong>Controllers return ActionResult</strong> instead of directly serializing entities. You deliberately shape the response.</li>
+              </ul>
+            </div>
+          </div>
+
+          <div class="grid-3" style="margin-top: 16px;">
+            <div class="mini-card">
+              <h3>Spring habit to drop</h3>
+              <p>Do not expect all behavior from annotations. In ASP.NET Core, the behavior often comes from explicit pipeline registration.</p>
+            </div>
+            <div class="mini-card">
+              <h3>New habit to build</h3>
+              <p>Read <strong>Program.cs</strong> first. It tells you how the app is wired and what middleware / services exist.</p>
+            </div>
+            <div class="mini-card">
+              <h3>Best first questions</h3>
+              <p>What handles validation? What handles exceptions? Where do services register? Where is auth configured? That sequence tells you almost everything.</p>
+            </div>
+          </div>
+        </section>
+
+        <section id="project-map" class="section">
+          <div class="section-header">
+            <div>
+              <h2>Project folder map</h2>
+              <p>The repository is intentionally organized by responsibility instead of by technical framework noise.</p>
+            </div>
+            <span class="badge">Repository map</span>
+          </div>
+
+          <div class="ascii-box">IMS/
+├── Controllers        API endpoints only
+├── Services           Business logic and transactions
+├── Repositories        EF Core and stored procedures
+├── Interfaces          Contracts for services and repos
+├── Models              Database entities
+├── DTOs                Request / response payloads
+├── Data                DbContext and database bootstrapping
+├── Middleware          Global exception handling
+├── Mappings            AutoMapper profile
+├── Validators          FluentValidation rules
+├── StoredProcedures    SQL scripts for report queries
+├── Helpers             Shared response and exception classes
+└── Program.cs          Startup composition</div>
+
+          <div class="grid-2" style="margin-top: 16px;">
+            <div class="mini-card">
+              <h3>Why this structure works</h3>
+              <p>Each folder has one job, so you can jump into the code without scanning the whole solution.</p>
+            </div>
+            <div class="mini-card">
+              <h3>What to avoid</h3>
+              <p>Do not put database logic in controllers, do not return entities directly, and do not create business rules in repositories.</p>
+            </div>
+          </div>
+        </section>
+
+        <section id="startup" class="section">
+          <div class="section-header">
+            <div>
+              <h2>Startup pipeline: Program.cs</h2>
+              <p>This is the file that replaces a lot of Spring configuration mental load. Read it top to bottom and you will understand how the app boots.</p>
+            </div>
+            <span class="badge purple">Most important file</span>
+          </div>
+
+          <div class="code-box">
+            <header>
+              <strong>Program.cs</strong>
+              <span>Wiring: DI + EF Core + JWT + Swagger + middleware</span>
+            </header>
+            <pre><code><span class="keyword">var</span> builder = WebApplication.<span class="type">CreateBuilder</span>(args);
+
+builder.Services.<span class="type">AddControllers</span>();
+builder.Services.<span class="type">AddEndpointsApiExplorer</span>();
+builder.Services.<span class="type">AddFluentValidationAutoValidation</span>();
+builder.Services.<span class="type">AddValidatorsFromAssemblyContaining</span>&lt;LoginRequestDtoValidator&gt;();
+builder.Services.<span class="type">AddAutoMapper</span>(typeof(InventoryProfile));
+
+builder.Services.<span class="type">Configure</span>&lt;JwtOptions&gt;(builder.Configuration.<span class="type">GetSection</span>(<span class="string">"Jwt"</span>));
+builder.Services.<span class="type">AddDbContext</span>&lt;AppDbContext&gt;(options =&gt;
+    options.<span class="type">UseSqlServer</span>(builder.Configuration.<span class="type">GetConnectionString</span>(<span class="string">"DefaultConnection"</span>)));
+
+builder.Services.<span class="type">AddScoped</span>&lt;IUserRepository, UserRepository&gt;();
+builder.Services.<span class="type">AddScoped</span>&lt;ISupplierRepository, SupplierRepository&gt;();
+builder.Services.<span class="type">AddScoped</span>&lt;IProductRepository, ProductRepository&gt;();
+builder.Services.<span class="type">AddScoped</span>&lt;IOrderRepository, OrderRepository&gt;();
+builder.Services.<span class="type">AddScoped</span>&lt;IReportingRepository, ReportingRepository&gt;();
+
+builder.Services.<span class="type">AddScoped</span>&lt;IUserService, UserService&gt;();
+builder.Services.<span class="type">AddScoped</span>&lt;ISupplierService, SupplierService&gt;();
+builder.Services.<span class="type">AddScoped</span>&lt;IProductService, ProductService&gt;();
+builder.Services.<span class="type">AddScoped</span>&lt;IOrderService, OrderService&gt;();
+builder.Services.<span class="type">AddScoped</span>&lt;IReportingService, ReportingService&gt;();
+builder.Services.<span class="type">AddScoped</span>&lt;IAuthService, AuthService&gt;();
+builder.Services.<span class="type">AddScoped</span>&lt;ITokenService, TokenService&gt;();
+builder.Services.<span class="type">AddScoped</span>&lt;IPasswordHasher&lt;User&gt;, PasswordHasher&lt;User&gt;&gt;();
+
+builder.Services.<span class="type">AddAuthentication</span>(JwtBearerDefaults.AuthenticationScheme)
+    .<span class="type">AddJwtBearer</span>(options =&gt; { /* token validation parameters */ });
+
+builder.Services.<span class="type">AddAuthorization</span>();
+builder.Services.<span class="type">AddSwaggerGen</span>(options =&gt; { /* swagger doc + xml comments + bearer auth */ });
+
+var app = builder.<span class="type">Build</span>();
+
+await DbInitializer.<span class="type">InitializeAsync</span>(app.Services);
+
+app.<span class="type">UseMiddleware</span>&lt;ExceptionHandlingMiddleware&gt;();
+app.<span class="type">UseSwagger</span>();
+app.<span class="type">UseSwaggerUI</span>();
+app.<span class="type">UseHttpsRedirection</span>();
+app.<span class="type">UseAuthentication</span>();
+app.<span class="type">UseAuthorization</span>();
+app.<span class="type">MapControllers</span>();
+app.<span class="type">Run</span>();</code></pre>
+          </div>
+
+          <div class="callout warning">
+            In Spring Boot you may be used to relying on classpath scanning and auto-configuration. Here, the equivalent setup is explicit and visible. That means startup code matters a lot more and should be read as a design document.
+          </div>
+        </section>
+
+        <section id="code-tour" class="section">
+          <div class="section-header">
+            <div>
+              <h2>Code tour: the important classes</h2>
+              <p>These are the files that explain the app architecture better than any description.</p>
+            </div>
+            <span class="badge green">Core code</span>
+          </div>
+
+          <div class="accordion">
+            <details open>
+              <summary>Controllers: HTTP only, no business logic</summary>
+              <div class="content">
+                <p>The controller takes the request DTO, calls a service, and wraps the response. That is the boundary. This is similar to a Spring controller that delegates immediately to a service.</p>
+                <div class="code-box" style="margin-top: 12px;">
+                  <header><strong>Controllers/OrdersController.cs</strong><span>Example of a thin controller</span></header>
+                  <pre><code><span class="keyword">[ApiController]</span>
+<span class="keyword">[Route</span>(<span class="string">"api/orders"</span>)]
+<span class="keyword">[Authorize]</span>
+<span class="keyword">public sealed class</span> OrdersController : ControllerBase
+{
+    <span class="keyword">private readonly</span> IOrderService _orderService;
+
+    <span class="keyword">public</span> OrdersController(IOrderService orderService)
+    {
+        _orderService = orderService;
+    }
+
+    <span class="keyword">[HttpPost]</span>
+    <span class="keyword">[Authorize</span>(Roles = <span class="string">"Admin,Manager,Employee"</span>)]
+    <span class="keyword">public async Task</span>&lt;ActionResult&lt;ApiResponse&lt;OrderResponseDto&gt;&gt;&gt; Create(
+        <span class="keyword">[FromBody]</span> OrderCreateDto dto,
+        CancellationToken cancellationToken)
+    {
+        <span class="keyword">var</span> order = <span class="keyword">await</span> _orderService.CreateAsync(dto, cancellationToken);
+        <span class="keyword">return</span> CreatedAtAction(nameof(GetById), <span class="keyword">new</span> { id = order.OrderId },
+            ApiResponse&lt;OrderResponseDto&gt;.Ok(order, <span class="string">"Order created successfully."</span>));
+    }
+}</code></pre>
+                </div>
+              </div>
+            </details>
+
+            <details>
+              <summary>Services: the business brain</summary>
+              <div class="content">
+                <p>Services enforce rules and manage workflows. This is where the inventory logic lives. If you want to understand the app, read the service methods before anything else.</p>
+                <div class="code-box" style="margin-top: 12px;">
+                  <header><strong>Services/OrderService.cs</strong><span>Transactional order workflow</span></header>
+                  <pre><code><span class="keyword">public async Task</span>&lt;OrderResponseDto&gt; CreateAsync(OrderCreateDto dto, CancellationToken cancellationToken)
+{
+    <span class="keyword">await</span> EnsureUserExistsAsync(dto.UserId, cancellationToken);
+    ValidateItems(dto.Items);
+
+    <span class="keyword">await using var</span> transaction = <span class="keyword">await</span> _dbContext.Database.BeginTransactionAsync(cancellationToken);
+
+    <span class="keyword">var</span> order = <span class="keyword">new</span> Order
+    {
+        UserId = dto.UserId,
+        OrderDate = DateTime.UtcNow
+    };
+
+    <span class="keyword">await</span> HydrateOrderItemsAsync(order, dto.Items, cancellationToken);
+    _dbContext.Orders.Add(order);
+    <span class="keyword">await</span> _dbContext.SaveChangesAsync(cancellationToken);
+    <span class="keyword">await</span> transaction.CommitAsync(cancellationToken);
+
+    <span class="keyword">return</span> <span class="keyword">await</span> GetByIdAsync(order.OrderId, cancellationToken);
+}</code></pre>
+                </div>
+              </div>
+            </details>
+
+            <details>
+              <summary>Repositories: EF Core and stored procedure calls</summary>
+              <div class="content">
+                <p>Repositories are the data access layer. They contain <strong>queries</strong>, <strong>includes</strong>, and <strong>stored procedure execution</strong> but no policy decisions.</p>
+                <div class="code-box" style="margin-top: 12px;">
+                  <header><strong>Repositories/ReportingRepository.cs</strong><span>Stored procedure call</span></header>
+                  <pre><code><span class="keyword">public async Task</span>&lt;<span class="type">List</span>&lt;SupplierOrderReportDto&gt;&gt; GetSupplierOrderReportAsync(CancellationToken cancellationToken)
+{
+    <span class="keyword">var</span> rows = <span class="keyword">await</span> _dbContext.SupplierOrderReportResults
+        .<span class="type">FromSqlRaw</span>(<span class="string">"EXEC dbo.sp_GetSupplierOrderReport"</span>)
+        .<span class="type">AsNoTracking</span>()
+        .<span class="type">ToListAsync</span>(cancellationToken);
+
+    <span class="keyword">return</span> rows.Select(row =&gt; <span class="keyword">new</span> SupplierOrderReportDto
+    {
+        SupplierName = row.SupplierName,
+        TotalQuantityOrdered = row.TotalQuantityOrdered,
+        TotalOrderValue = row.TotalOrderValue
+    }).ToList();
+}</code></pre>
+                </div>
+              </div>
+            </details>
+
+            <details>
+              <summary>Data layer: DbContext and entity configuration</summary>
+              <div class="content">
+                <p>In Spring Boot, your JPA entities and repository structure often give you the database model. In this app, the model comes from EF Core entities and configuration classes.</p>
+                <div class="code-box" style="margin-top: 12px;">
+                  <header><strong>Data/AppDbContext.cs</strong><span>Database unit of work</span></header>
+                  <pre><code><span class="keyword">public sealed class</span> AppDbContext : DbContext
+{
+    <span class="keyword">public</span> AppDbContext(DbContextOptions&lt;AppDbContext&gt; options) : <span class="keyword">base</span>(options) { }
+
+    <span class="keyword">public DbSet</span>&lt;User&gt; Users =&gt; Set&lt;User&gt;();
+    <span class="keyword">public DbSet</span>&lt;Supplier&gt; Suppliers =&gt; Set&lt;Supplier&gt;();
+    <span class="keyword">public DbSet</span>&lt;Product&gt; Products =&gt; Set&lt;Product&gt;();
+    <span class="keyword">public DbSet</span>&lt;Order&gt; Orders =&gt; Set&lt;Order&gt;();
+    <span class="keyword">public DbSet</span>&lt;OrderItem&gt; OrderItems =&gt; Set&lt;OrderItem&gt;();
+
+    <span class="keyword">protected override void</span> OnModelCreating(ModelBuilder modelBuilder)
+    {
+        <span class="keyword">base</span>.OnModelCreating(modelBuilder);
+        modelBuilder.ApplyConfigurationsFromAssembly(typeof(AppDbContext).Assembly);
+    }
+}</code></pre>
+                </div>
+              </div>
+            </details>
+
+            <details>
+              <summary>Middleware: one place for exceptions</summary>
+              <div class="content">
+                <p>Instead of repeating try/catch in every controller, the app uses middleware. This is the .NET equivalent of a global exception handler filter, but placed in the request pipeline.</p>
+                <div class="code-box" style="margin-top: 12px;">
+                  <header><strong>Middleware/ExceptionHandlingMiddleware.cs</strong><span>Consistent error envelope</span></header>
+                  <pre><code><span class="keyword">public async Task</span> InvokeAsync(HttpContext context)
+{
+    <span class="keyword">try</span>
+    {
+        <span class="keyword">await</span> _next(context);
+    }
+    <span class="keyword">catch (Exception</span> exception)
+    {
+        _logger.LogError(exception, <span class="string">"Unhandled exception."</span>);
+        <span class="keyword">await</span> HandleExceptionAsync(context, exception);
+    }
+}</code></pre>
+                </div>
+              </div>
+            </details>
+          </div>
+        </section>
+
+        <section id="entities" class="section">
+          <div class="section-header">
+            <div>
+              <h2>Entities, DTOs, and relationships</h2>
+              <p>Never confuse entity objects with API payloads. Entities are for persistence. DTOs are for the API contract.</p>
+            </div>
+            <span class="badge">Data model</span>
+          </div>
+
+          <div class="grid-4">
+            <div class="mini-card">
+              <h3>User</h3>
+              <p>Stores identity, role, password hash, and personal details. One user can have many orders.</p>
+            </div>
+            <div class="mini-card">
+              <h3>Supplier</h3>
+              <p>Supplier identity and contact data. One supplier can supply many products.</p>
+            </div>
+            <div class="mini-card">
+              <h3>Product</h3>
+              <p>Product details, price, stock, and supplier foreign key. Products are reduced when orders are placed.</p>
+            </div>
+            <div class="mini-card">
+              <h3>Order / OrderItem</h3>
+              <p>Orders belong to users. Order items reference products and store quantity, unit price, and total price.</p>
+            </div>
+          </div>
+
+          <div class="grid-2" style="margin-top: 16px;">
+            <div class="code-box">
+              <header><strong>Models/Order.cs</strong><span>Header entity</span></header>
+              <pre><code><span class="keyword">public sealed class</span> Order
+{
+    <span class="keyword">public int</span> OrderId { get; set; }
+    <span class="keyword">public DateTime</span> OrderDate { get; set; }
+    <span class="keyword">public int</span> UserId { get; set; }
+    <span class="keyword">public decimal</span> TotalAmount { get; set; }
+
+    <span class="keyword">public User?</span> User { get; set; }
+    <span class="keyword">public ICollection</span>&lt;OrderItem&gt; OrderItems { get; set; } = <span class="keyword">new</span> <span class="type">List</span>&lt;OrderItem&gt;();
+}</code></pre>
+            </div>
+            <div class="code-box">
+              <header><strong>DTOs/Orders/OrderCreateDto.cs</strong><span>Request contract</span></header>
+              <pre><code><span class="keyword">public sealed class</span> OrderCreateDto
+{
+    <span class="keyword">public int</span> UserId { get; set; }
+    <span class="keyword">public List</span>&lt;OrderItemCreateDto&gt; Items { get; set; } = <span class="keyword">new</span>();
+}</code></pre>
+            </div>
+          </div>
+
+          <div class="callout danger">
+            Important: order totals are not trust-the-client fields. The server recalculates them from product prices and quantities. That is the correct backend thinking.
+          </div>
+        </section>
+
+        <section id="validation" class="section">
+          <div class="section-header">
+            <div>
+              <h2>Validation rules</h2>
+              <p>FluentValidation is the repository’s first line of defense against bad input. Think of it as a cleaner, central alternative to sprinkling checks in controllers.</p>
+            </div>
+            <span class="badge orange">Input guardrails</span>
+          </div>
+
+          <div class="grid-2">
+            <div class="mini-card">
+              <h3>Examples of rules</h3>
+              <ul>
+                <li>User age must be greater than 18</li>
+                <li>Email and phone must be valid</li>
+                <li>Product price must be greater than zero</li>
+                <li>Product quantity must be zero or greater</li>
+                <li>Order item quantity must be greater than zero</li>
+              </ul>
+            </div>
+            <div class="code-box">
+              <header><strong>Validators/ProductCreateDtoValidator.cs</strong><span>Business-friendly validation</span></header>
+              <pre><code><span class="keyword">public sealed class</span> ProductCreateDtoValidator : AbstractValidator&lt;ProductCreateDto&gt;
+{
+    <span class="keyword">public</span> ProductCreateDtoValidator()
+    {
+        RuleFor(product =&gt; product.ProductName).NotEmpty().MaximumLength(<span class="number">150</span>);
+        RuleFor(product =&gt; product.Description).NotEmpty().MaximumLength(<span class="number">500</span>);
+        RuleFor(product =&gt; product.Price).GreaterThan(<span class="number">0</span>);
+        RuleFor(product =&gt; product.QuantityInStock).GreaterThanOrEqualTo(<span class="number">0</span>);
+        RuleFor(product =&gt; product.SupplierId).GreaterThan(<span class="number">0</span>);
+    }
+}</code></pre>
+            </div>
+          </div>
+        </section>
+
+        <section id="order-flow" class="section">
+          <div class="section-header">
+            <div>
+              <h2>Order processing flow</h2>
+              <p>This is the most important business logic in the system. It protects stock, calculates totals, and uses a transaction so partial updates do not corrupt inventory.</p>
+            </div>
+            <span class="badge green">Transactional logic</span>
+          </div>
+
+          <div class="grid-2">
+            <div class="mini-card">
+              <h3>What happens when an order is created</h3>
+              <ul>
+                <li>Check that the user exists</li>
+                <li>Validate there is at least one order item</li>
+                <li>Group duplicate product items together</li>
+                <li>Load the products from the database</li>
+                <li>Check stock availability</li>
+                <li>Reduce quantity in stock</li>
+                <li>Calculate each line total</li>
+                <li>Calculate total order amount</li>
+                <li>Save everything in one transaction</li>
+              </ul>
+            </div>
+            <div class="mini-card">
+              <h3>What happens on update/delete</h3>
+              <ul>
+                <li>The old order items are loaded</li>
+                <li>Stock is restored first</li>
+                <li>Old order items are removed</li>
+                <li>The new items are validated and applied</li>
+                <li>The database is saved and committed as a single unit</li>
+              </ul>
+            </div>
+          </div>
+
+          <div class="ascii-box" style="margin-top: 16px;">Create Order Sequence
+
+Request DTO
+   |
+   v
+OrderController
+   |
+   v
+OrderService.CreateAsync()
+   |
+   +--> ensure user exists
+   +--> validate items
+   +--> begin DB transaction
+   +--> load products
+   +--> check stock
+   +--> subtract stock
+   +--> compute order total
+   +--> save order + items
+   +--> commit transaction
+   |
+   v
+Response DTO</div>
+        </section>
+
+        <section id="security" class="section">
+          <div class="section-header">
+            <div>
+              <h2>JWT authentication and RBAC</h2>
+              <p>The app uses JWT bearer auth, then layers role-based authorization on top. Think authentication first, authorization second.</p>
+            </div>
+            <span class="badge purple">Security</span>
+          </div>
+
+          <div class="grid-3">
+            <div class="mini-card">
+              <h3>Authentication</h3>
+              <p>The user logs in with email and password. The backend validates credentials and returns a JWT token.</p>
+            </div>
+            <div class="mini-card">
+              <h3>Authorization</h3>
+              <p>Controllers use <strong>[Authorize(Roles = ...)]</strong> to allow or deny actions by role.</p>
+            </div>
+            <div class="mini-card">
+              <h3>Token contents</h3>
+              <p>User id, email, full name, and role are embedded in the token claims.</p>
+            </div>
+          </div>
+
+          <div class="grid-2" style="margin-top: 16px;">
+            <div class="code-box">
+              <header><strong>Services/AuthService.cs</strong><span>Login logic</span></header>
+              <pre><code><span class="keyword">var</span> user = <span class="keyword">await</span> _userRepository.GetByEmailAsync(dto.Email, cancellationToken);
+<span class="keyword">if</span> (user <span class="keyword">is null</span>)
+{
+    <span class="keyword">throw new</span> UnauthorizedAccessException(<span class="string">"Invalid email or password."</span>);
+}
+
+<span class="keyword">var</span> result = _passwordHasher.VerifyHashedPassword(user, user.PasswordHash, dto.Password);
+<span class="keyword">if</span> (result == PasswordVerificationResult.Failed)
+{
+    <span class="keyword">throw new</span> UnauthorizedAccessException(<span class="string">"Invalid email or password."</span>);
+}</code></pre>
+            </div>
+            <div class="mini-card">
+              <h3>Role rules in this app</h3>
+              <ul>
+                <li><strong>Admin</strong> can delete everything.</li>
+                <li><strong>Manager</strong> can manage most catalog data and updates.</li>
+                <li><strong>Employee</strong> can create orders but cannot delete.</li>
+              </ul>
+            </div>
+          </div>
+        </section>
+
+        <section id="reporting" class="section">
+          <div class="section-header">
+            <div>
+              <h2>Stored procedure reporting</h2>
+              <p>The assignment asked for a supplier order report via SQL stored procedure. This is important because it shows you that not every query has to live in LINQ.</p>
+            </div>
+            <span class="badge orange">SQL reporting</span>
+          </div>
+
+          <div class="grid-2">
+            <div class="code-box">
+              <header><strong>StoredProcedures/sp_GetSupplierOrderReport.sql</strong><span>SQL Server procedure</span></header>
+              <pre><code>CREATE OR ALTER PROCEDURE dbo.sp_GetSupplierOrderReport
+AS
+BEGIN
+    SET NOCOUNT ON;
+
+    SELECT
+        s.SupplierName,
+        COALESCE(SUM(oi.Quantity), 0) AS TotalQuantityOrdered,
+        COALESCE(SUM(oi.TotalPrice), 0) AS TotalOrderValue
+    FROM Suppliers AS s
+    LEFT JOIN Products AS p ON p.SupplierId = s.SupplierId
+    LEFT JOIN OrderItems AS oi ON oi.ProductId = p.ProductId
+    GROUP BY s.SupplierName
+    ORDER BY s.SupplierName;
+END;</code></pre>
+            </div>
+            <div class="mini-card">
+              <h3>Why this matters</h3>
+              <ul>
+                <li>Shows how to call SQL directly when the assignment requires it</li>
+                <li>Separates reporting logic from transaction logic</li>
+                <li>Useful when you need database-side aggregation and optimized reporting</li>
+              </ul>
+              <div class="callout" style="margin-top: 12px;">
+                Endpoint: <strong>GET /api/reports/supplier-orders</strong>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section id="database" class="section">
+          <div class="section-header">
+            <div>
+              <h2>Database model and relationships</h2>
+              <p>Every entity is configured in EF Core so the database schema is stable and explicit.</p>
+            </div>
+            <span class="badge">SQL Server</span>
+          </div>
+
+          <div class="grid-2">
+            <div class="mini-card">
+              <h3>Relationship map</h3>
+              <div class="ascii-box">Supplier 1 ───< Product many
+User 1 ───────< Order many
+Order 1 ──────< OrderItem many
+Product 1 ────< OrderItem many</div>
+            </div>
+            <div class="mini-card">
+              <h3>Entity configuration idea</h3>
+              <ul>
+                <li>Keys are declared explicitly</li>
+                <li>Precision is set for money fields</li>
+                <li>Foreign keys and delete behavior are controlled</li>
+                <li>Unique indexes protect duplicate emails and product names</li>
+              </ul>
+            </div>
+          </div>
+
+          <div class="grid-3" style="margin-top: 16px;">
+            <div class="mini-card">
+              <h3>User table</h3>
+              <p>Stores application login users and roles, not just customer-style users.</p>
+            </div>
+            <div class="mini-card">
+              <h3>Order table</h3>
+              <p>Stores order header data: who ordered, when, and the total amount.</p>
+            </div>
+            <div class="mini-card">
+              <h3>OrderItem table</h3>
+              <p>Stores line details. This is the real detail table for each order.</p>
+            </div>
+          </div>
+        </section>
+
+        <section id="docs" class="section">
+          <div class="section-header">
+            <div>
+              <h2>What to read next after this page</h2>
+              <p>If you want to go deeper, these files are the most useful source docs in the repo.</p>
+            </div>
+            <span class="badge green">Next steps</span>
+          </div>
+
+          <div class="grid-2">
+            <div class="mini-card">
+              <h3>Best source files to read</h3>
+              <ul>
+                <li><strong>Program.cs</strong> for startup and DI</li>
+                <li><strong>Services/OrderService.cs</strong> for the hardest business flow</li>
+                <li><strong>Controllers/OrdersController.cs</strong> for request shaping</li>
+                <li><strong>Data/AppDbContext.cs</strong> for persistence unit</li>
+                <li><strong>Middleware/ExceptionHandlingMiddleware.cs</strong> for error behavior</li>
+                <li><strong>ARCHITECTURE.md</strong> for the written architecture</li>
+                <li><strong>DATABASE.md</strong> for the schema and SQL notes</li>
+              </ul>
+            </div>
+            <div class="mini-card">
+              <h3>Final mental shortcut</h3>
+              <p>
+                When you feel lost, ask these 5 questions in order: <strong>What starts the app?</strong> <strong>How is it authenticated?</strong> <strong>Where is the business logic?</strong> <strong>How does it talk to the database?</strong> <strong>How are errors normalized?</strong>
+                If you can answer those five, you understand the project.
+              </p>
+            </div>
+          </div>
+        </section>
+
+        <div class="footer-space"></div>
+      </div>
+    </div>
+  </main>
+</body>
+</html>
