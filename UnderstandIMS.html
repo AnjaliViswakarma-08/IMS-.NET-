@@ -343,6 +343,25 @@
       padding: 18px;
       position: sticky;
       top: 76px;
+      max-height: calc(100vh - 100px);
+      overflow-y: auto;
+      scrollbar-width: thin;
+      scrollbar-color: rgba(125, 211, 252, 0.45) rgba(255, 255, 255, 0.04);
+    }
+
+    .toc::-webkit-scrollbar {
+      width: 10px;
+    }
+
+    .toc::-webkit-scrollbar-track {
+      background: rgba(255, 255, 255, 0.04);
+      border-radius: 999px;
+    }
+
+    .toc::-webkit-scrollbar-thumb {
+      background: linear-gradient(180deg, rgba(125, 211, 252, 0.65), rgba(155, 140, 255, 0.55));
+      border-radius: 999px;
+      border: 2px solid rgba(0, 0, 0, 0.2);
     }
 
     .toc h3 {
@@ -697,7 +716,9 @@
         <a href="#big-picture">Big picture</a>
         <a href="#spring-vs-dotnet">Spring Boot to .NET shift</a>
         <a href="#project-map">Folder map</a>
+        <a href="#file-guide">What each file does</a>
         <a href="#startup">Program.cs startup</a>
+        <a href="#cors-db">CORS and DbContext</a>
         <a href="#code-tour">Code tour</a>
         <a href="#entities">Entities and DTOs</a>
         <a href="#validation">Validation</a>
@@ -891,6 +912,100 @@
           </div>
         </section>
 
+        <section id="file-guide" class="section">
+          <div class="section-header">
+            <div>
+              <h2>What each important file is for</h2>
+              <p>Open these files in this order if you want the fastest possible understanding of the app.</p>
+            </div>
+            <span class="badge purple">File guide</span>
+          </div>
+
+          <div class="table">
+            <table>
+              <thead>
+                <tr>
+                  <th>File / folder</th>
+                  <th>Purpose</th>
+                  <th>Spring Boot mental equivalent</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><strong>Program.cs</strong></td>
+                  <td>App startup, DI registration, auth, Swagger, middleware pipeline.</td>
+                  <td>@Configuration + main app bootstrap.</td>
+                </tr>
+                <tr>
+                  <td><strong>appsettings.json</strong></td>
+                  <td>Connection string, JWT options, environment config.</td>
+                  <td>application.yml / application.properties.</td>
+                </tr>
+                <tr>
+                  <td><strong>Data/AppDbContext.cs</strong></td>
+                  <td>EF Core database gateway and DbSet definitions.</td>
+                  <td>JPA persistence context / EntityManager setup.</td>
+                </tr>
+                <tr>
+                  <td><strong>Configurations/</strong></td>
+                  <td>Table mappings, indexes, FK behavior, precision rules.</td>
+                  <td>Entity annotations moved into config classes.</td>
+                </tr>
+                <tr>
+                  <td><strong>Controllers/</strong></td>
+                  <td>HTTP endpoints only.</td>
+                  <td>@RestController layer.</td>
+                </tr>
+                <tr>
+                  <td><strong>Services/</strong></td>
+                  <td>Business logic, transactions, stock movement, login.</td>
+                  <td>@Service layer.</td>
+                </tr>
+                <tr>
+                  <td><strong>Repositories/</strong></td>
+                  <td>EF Core queries and stored procedure execution.</td>
+                  <td>@Repository / Spring Data repository.</td>
+                </tr>
+                <tr>
+                  <td><strong>DTOs/</strong></td>
+                  <td>Request and response contracts.</td>
+                  <td>API payload classes.</td>
+                </tr>
+                <tr>
+                  <td><strong>Validators/</strong></td>
+                  <td>FluentValidation rules for input data.</td>
+                  <td>Bean Validation.</td>
+                </tr>
+                <tr>
+                  <td><strong>Middleware/</strong></td>
+                  <td>Global exception shaping for all failures.</td>
+                  <td>Global exception handler/filter chain behavior.</td>
+                </tr>
+                <tr>
+                  <td><strong>Mappings/</strong></td>
+                  <td>AutoMapper conversions between entities and DTOs.</td>
+                  <td>A dedicated mapping layer.</td>
+                </tr>
+                <tr>
+                  <td><strong>StoredProcedures/</strong></td>
+                  <td>SQL scripts used for reporting.</td>
+                  <td>Database-side script folder.</td>
+                </tr>
+                <tr>
+                  <td><strong>IMS.http</strong></td>
+                  <td>Saved HTTP requests for testing the API in VS Code.</td>
+                  <td>Like a reusable Postman collection.</td>
+                </tr>
+                <tr>
+                  <td><strong>UnderstandIMS.html</strong></td>
+                  <td>This visual guide.</td>
+                  <td>Architecture walkthrough page.</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
         <section id="startup" class="section">
           <div class="section-header">
             <div>
@@ -954,6 +1069,64 @@ app.<span class="type">Run</span>();</code></pre>
 
           <div class="callout warning">
             In Spring Boot you may be used to relying on classpath scanning and auto-configuration. Here, the equivalent setup is explicit and visible. That means startup code matters a lot more and should be read as a design document.
+          </div>
+        </section>
+
+        <section id="cors-db" class="section">
+          <div class="section-header">
+            <div>
+              <h2>Where CORS is configured and where the database connection lives</h2>
+              <p>This is the direct answer to the two places that usually feel hidden when you come from Spring Boot.</p>
+            </div>
+            <span class="badge orange">Cross-cutting config</span>
+          </div>
+
+          <div class="grid-2">
+            <div class="code-box">
+              <header><strong>Program.cs</strong><span>Where CORS belongs if you add a frontend</span></header>
+              <pre><code><span class="comment">// CORS is a pipeline concern, so it belongs in Program.cs.</span>
+builder.Services.<span class="type">AddCors</span>(options =&gt;
+{
+    options.AddPolicy(<span class="string">"AllowAllDev"</span>, policy =&gt;
+        policy.AllowAnyOrigin()
+              .AllowAnyHeader()
+              .AllowAnyMethod());
+});
+
+<span class="comment">// UseCors goes before auth if you enable it.</span>
+app.<span class="type">UseCors</span>(<span class="string">"AllowAllDev"</span>);</code></pre>
+            </div>
+            <div class="mini-card">
+              <h3>CORS in plain English</h3>
+              <p>CORS is not part of the database or service layer. It is a browser access rule. That is why it belongs in startup/pipeline configuration, not in controllers.</p>
+              <div class="callout" style="margin-top: 12px;">
+                This repo currently <strong>does not enable CORS</strong>. If you add a React/Vue/Angular frontend later, configure it in <strong>Program.cs</strong> with <strong>AddCors</strong> and <strong>UseCors</strong>.
+              </div>
+            </div>
+          </div>
+
+          <div class="grid-2" style="margin-top: 16px;">
+            <div class="code-box">
+              <header><strong>Program.cs + Data/AppDbContext.cs</strong><span>Where the database connection is made</span></header>
+              <pre><code><span class="comment">// appsettings.json stores the connection string.</span>
+builder.Services.<span class="type">AddDbContext</span>&lt;AppDbContext&gt;(options =&gt;
+    options.<span class="type">UseSqlServer</span>(builder.Configuration.<span class="type">GetConnectionString</span>(<span class="string">"DefaultConnection"</span>)));
+
+<span class="comment">// AppDbContext is the EF Core gateway to SQL Server.</span>
+<span class="keyword">public sealed class</span> AppDbContext : DbContext
+{
+    <span class="keyword">public</span> AppDbContext(DbContextOptions&lt;AppDbContext&gt; options) : <span class="keyword">base</span>(options) { }
+}</code></pre>
+            </div>
+            <div class="mini-card">
+              <h3>Database connection in plain English</h3>
+              <p>The connection string is not hardcoded inside repositories or controllers. It flows from <strong>appsettings.json</strong> into <strong>Program.cs</strong>, then into <strong>AppDbContext</strong>.</p>
+              <ul>
+                <li><strong>appsettings.json</strong> stores the connection string.</li>
+                <li><strong>Program.cs</strong> registers the DbContext with EF Core.</li>
+                <li><strong>AppDbContext</strong> performs the actual database work.</li>
+              </ul>
+            </div>
           </div>
         </section>
 
