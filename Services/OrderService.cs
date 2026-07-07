@@ -13,20 +13,50 @@ public sealed class OrderService : IOrderService
     private readonly IOrderRepository _orderRepository;
     private readonly IUserRepository _userRepository;
     private readonly IMapper _mapper;
-    private readonly AppDbContext _dbContext;
+    private readonly TenantDbContext _dbContext;
+    private readonly AppDbContext _centralDb;
+    private readonly IActivityLogService _activityLogService;
+    private readonly ShopContext _shopContext;
 
-    public OrderService(IOrderRepository orderRepository, IUserRepository userRepository, IMapper mapper, AppDbContext dbContext)
+    public OrderService(
+        IOrderRepository orderRepository,
+        IUserRepository userRepository,
+        IMapper mapper,
+        TenantDbContext dbContext,
+        AppDbContext centralDb,
+        IActivityLogService activityLogService,
+        ShopContext shopContext)
     {
         _orderRepository = orderRepository;
         _userRepository = userRepository;
         _mapper = mapper;
         _dbContext = dbContext;
+        _centralDb = centralDb;
+        _activityLogService = activityLogService;
+        _shopContext = shopContext;
     }
 
     public async Task<List<OrderResponseDto>> GetAllAsync(CancellationToken cancellationToken)
     {
         var orders = await _orderRepository.GetAllAsync(cancellationToken);
-        return _mapper.Map<List<OrderResponseDto>>(orders);
+        var dtos = _mapper.Map<List<OrderResponseDto>>(orders);
+
+        // Fetch UserNames from Central DB
+        var userIds = orders.Select(o => o.UserId).Distinct().ToList();
+        var users = await _centralDb.Users
+            .AsNoTracking()
+            .Where(u => userIds.Contains(u.UserId))
+            .ToDictionaryAsync(u => u.UserId, u => $"{u.FirstName} {u.LastName}", cancellationToken);
+
+        foreach (var dto in dtos)
+        {
+            if (users.TryGetValue(dto.UserId, out var name))
+            {
+                dto.UserName = name;
+            }
+        }
+
+        return dtos;
     }
 
     public async Task<OrderResponseDto> GetByIdAsync(int orderId, CancellationToken cancellationToken)
@@ -34,7 +64,18 @@ public sealed class OrderService : IOrderService
         var order = await _orderRepository.GetByIdWithItemsAsync(orderId, cancellationToken)
             ?? throw new NotFoundException($"Order {orderId} was not found.");
 
-        return _mapper.Map<OrderResponseDto>(order);
+        var dto = _mapper.Map<OrderResponseDto>(order);
+
+        // Fetch UserName from Central DB
+        var user = await _centralDb.Users
+            .AsNoTracking()
+            .FirstOrDefaultAsync(u => u.UserId == order.UserId, cancellationToken);
+        if (user is not null)
+        {
+            dto.UserName = $"{user.FirstName} {user.LastName}";
+        }
+
+        return dto;
     }
 
     public async Task<OrderResponseDto> CreateAsync(OrderCreateDto dto, CancellationToken cancellationToken)
@@ -53,6 +94,13 @@ public sealed class OrderService : IOrderService
         _dbContext.Orders.Add(order);
         await _dbContext.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
+
+        await _activityLogService.LogAsync(
+            _shopContext.ShopId,
+            _shopContext.UserId,
+            "Create Order",
+            $"Created order ID: {order.OrderId} for user ID: {dto.UserId} with total amount: {order.TotalAmount}",
+            cancellationToken);
 
         return await GetByIdAsync(order.OrderId, cancellationToken);
     }
@@ -79,6 +127,13 @@ public sealed class OrderService : IOrderService
         await _dbContext.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
 
+        await _activityLogService.LogAsync(
+            _shopContext.ShopId,
+            _shopContext.UserId,
+            "Update Order",
+            $"Updated order ID: {orderId} (New total: {order.TotalAmount})",
+            cancellationToken);
+
         return await GetByIdAsync(orderId, cancellationToken);
     }
 
@@ -94,6 +149,13 @@ public sealed class OrderService : IOrderService
         _dbContext.Orders.Remove(order);
         await _dbContext.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
+
+        await _activityLogService.LogAsync(
+            _shopContext.ShopId,
+            _shopContext.UserId,
+            "Delete Order",
+            $"Deleted order ID: {orderId}",
+            cancellationToken);
     }
 
     private async Task EnsureUserExistsAsync(int userId, CancellationToken cancellationToken)

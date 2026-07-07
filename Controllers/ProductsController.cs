@@ -7,7 +7,7 @@ using Microsoft.AspNetCore.Mvc;
 namespace IMS.Controllers;
 
 [ApiController]
-[Route("api/products")]
+[Route("api/inventory/products")]
 [Authorize]
 public sealed class ProductsController : ControllerBase
 {
@@ -18,6 +18,7 @@ public sealed class ProductsController : ControllerBase
         _productService = productService;
     }
 
+    /// <summary>Gets all products for the shop.</summary>
     [HttpGet]
     [ProducesResponseType(typeof(ApiResponse<List<ProductResponseDto>>), StatusCodes.Status200OK)]
     public async Task<ActionResult<ApiResponse<List<ProductResponseDto>>>> GetAll(CancellationToken cancellationToken)
@@ -26,6 +27,7 @@ public sealed class ProductsController : ControllerBase
         return Ok(ApiResponse<List<ProductResponseDto>>.Ok(products));
     }
 
+    /// <summary>Gets a product by ID for the shop.</summary>
     [HttpGet("{id:int}")]
     [ProducesResponseType(typeof(ApiResponse<ProductResponseDto>), StatusCodes.Status200OK)]
     public async Task<ActionResult<ApiResponse<ProductResponseDto>>> GetById(int id, CancellationToken cancellationToken)
@@ -34,7 +36,7 @@ public sealed class ProductsController : ControllerBase
         return Ok(ApiResponse<ProductResponseDto>.Ok(product));
     }
 
-    [Authorize(Roles = "Admin,Manager")]
+    /// <summary>Creates a new product for the shop.</summary>
     [HttpPost]
     [ProducesResponseType(typeof(ApiResponse<ProductResponseDto>), StatusCodes.Status201Created)]
     public async Task<ActionResult<ApiResponse<ProductResponseDto>>> Create([FromBody] ProductCreateDto dto, CancellationToken cancellationToken)
@@ -43,7 +45,7 @@ public sealed class ProductsController : ControllerBase
         return CreatedAtAction(nameof(GetById), new { id = product.ProductId }, ApiResponse<ProductResponseDto>.Ok(product, "Product created successfully."));
     }
 
-    [Authorize(Roles = "Admin,Manager")]
+    /// <summary>Updates a product for the shop.</summary>
     [HttpPut("{id:int}")]
     [ProducesResponseType(typeof(ApiResponse<ProductResponseDto>), StatusCodes.Status200OK)]
     public async Task<ActionResult<ApiResponse<ProductResponseDto>>> Update(int id, [FromBody] ProductUpdateDto dto, CancellationToken cancellationToken)
@@ -52,7 +54,7 @@ public sealed class ProductsController : ControllerBase
         return Ok(ApiResponse<ProductResponseDto>.Ok(product, "Product updated successfully."));
     }
 
-    [Authorize(Roles = "Admin")]
+    /// <summary>Deletes a product from the shop.</summary>
     [HttpDelete("{id:int}")]
     [ProducesResponseType(typeof(ApiResponse<string>), StatusCodes.Status200OK)]
     public async Task<ActionResult<ApiResponse<string>>> Delete(int id, CancellationToken cancellationToken)

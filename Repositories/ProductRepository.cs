@@ -7,9 +7,9 @@ namespace IMS.Repositories;
 
 public sealed class ProductRepository : IProductRepository
 {
-    private readonly AppDbContext _dbContext;
+    private readonly TenantDbContext _dbContext;
 
-    public ProductRepository(AppDbContext dbContext)
+    public ProductRepository(TenantDbContext dbContext)
     {
         _dbContext = dbContext;
     }

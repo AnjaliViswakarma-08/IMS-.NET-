@@ -1,137 +1,55 @@
 # AGENT.md
 
-This file is the operating guide for future AI coding agents working on the Inventory Management System backend.
+This file is the operating guide for future AI coding agents working on this Multi-Tenant Inventory Management System backend.
 
-## Project Goal
+## Project Architecture Summary (For Spring Boot Minds)
 
-Build and maintain a production-style ASP.NET Core Web API for inventory management with clean architecture, SQL Server, JWT authentication, RBAC, and Swagger testing.
+If you are coming from Spring Boot, here is how the architecture translates:
+- **Central DB (IMSDb)**: Holds global information (Users, Profiles, OTPs, Shops, Staff memberships, Activity Logs). It is like a global database in a multi-tenant Spring application.
+- **Tenant DB (IMS_Shop_X)**: Each approved shop has its own isolated database containing `Suppliers`, `Products`, `Orders`, and `OrderItems`. This is equivalent to a **database-per-tenant** architecture.
+- **TenantMiddleware**: Extracts the `X-Shop-Id` header, checks if the user has access (as Owner or active Staff), and injects a scoped `TenantDbContext` targeting that shop's database. It functions like a dynamic DataSourceRouter or TenantInterceptor in Spring.
+- **ShopContext**: A scoped state class that holds the current `ShopId`, `UserId`, and `IsOwner` status. It is injected into services to easily identify the active tenant and user.
 
 ## Folder Responsibilities
 
-- `Controllers`: HTTP endpoints only, no business logic
-- `Services`: business rules, orchestration, and transaction flow
-- `Repositories`: EF Core queries and stored procedure access
-- `Interfaces`: contracts for repositories and services
-- `Models`: persistence entities
-- `DTOs`: request and response contracts only
-- `Data`: `DbContext`, migrations, and entity configuration entry point
-- `Middleware`: global exception handling and request pipeline behavior
-- `Mappings`: AutoMapper profiles
-- `Validators`: FluentValidation rules
-- `StoredProcedures`: SQL scripts used by reporting features
-- `Helpers`: shared response and exception types
+- `Controllers`: HTTP endpoints. Handles path routing, model validation, and wrapping responses in `ApiResponse<T>`.
+- `Services`: Orchestrates business logic, manages database transactions, and coordinates database updates.
+- `Repositories`: Performs query execution and data mutations against either the central DB (`AppDbContext`) or tenant DB (`TenantDbContext`).
+- `Interfaces`: Contains dependency injection contracts.
+- `Models`: Database entities (Central entities are mapped in `AppDbContext`; Tenant entities are mapped in `TenantDbContext`).
+- `DTOs`: Request and Response contracts. Prevents database model leak.
+- `Data`: Holds DB Contexts, factories, and seed initializers.
+- `Configurations`: Entity configurations using Fluent API. Central configurations apply to `AppDbContext`, and Tenant configurations apply to `TenantDbContext`.
+- `Middleware`: Contains global exception handling and tenant context routing.
+- `Mappings`: AutoMapper profiles (similar to MapStruct in Spring).
+- `Validators`: FluentValidation rules (similar to Jakarta Validation/Hibernate Validator in Spring).
+- `Helpers`: Shared response models, custom exceptions, authorization attributes, and options classes.
 
-## Coding Standards
+## Critical Operating Rules
 
-- Use async/await everywhere database or I/O work is performed
-- Prefer cancellation tokens on public async methods
-- Keep controllers thin
-- Keep services focused on one business capability
-- Never expose EF entities from API responses
-- Use consistent API wrappers for success and error responses
-- Use nullable reference types and avoid null-unsafe code paths
-- Prefer explicit, descriptive naming over abbreviations
+### 1. Database Boundaries
+- **AppDbContext** is only for central database tables (Users, Profiles, OTPs, Shops, ShopStaff, ActivityLogs).
+- **TenantDbContext** is only for tenant database tables (Suppliers, Products, Orders, OrderItems).
+- Never mix tables between the context configurations.
+- Services working with inventory MUST accept `TenantDbContext` via constructor injection (which is dynamically resolved per-request).
 
-## Naming Conventions
+### 2. Multi-Tenant Authorization
+- All endpoints under `/api/inventory/**` are intercepted by `TenantMiddleware` and require the `X-Shop-Id` header.
+- The middleware automatically blocks access (returns 403) if the authenticated user is not the Owner or an active Staff member of that shop.
+- Do not add manual role-checks like `[Authorize(Roles = "...")]` to inventory controllers unless it restricts access further. Membership verification is handled globally by the middleware.
 
-- Controllers end with `Controller`
-- Services end with `Service`
-- Repositories end with `Repository`
-- DTOs end with `Dto`
-- Validators end with `Validator`
-- Entity configuration classes end with `Configuration`
-- Reports use `ReportDto` or `ReportResult`
+### 3. Contextual Roles & Actions
+- **Admin**: Seeded platform-level administrator. Can list all shops, view all users, and approve/reject shop applications. Admin cannot access any shop's private inventory database.
+- **Owner**: The user who applied for and owns the shop. Can perform full inventory CRUD, invite/approve staff, and view activity logs.
+- **Staff**: Users approved by the Owner to work in the shop. Can perform full inventory CRUD, but cannot manage staff or view activity logs.
 
-## Repository Pattern Rules
+### 4. Activity Logging
+- All write/mutation operations in inventory services (Create, Update, Delete for suppliers, products, and orders) must invoke `IActivityLogService.LogAsync(...)` after database changes are committed.
+- Example:
+  ```csharp
+  await _activityLogService.LogAsync(_shopContext.ShopId, _shopContext.UserId, "Action Name", "Action Details", cancellationToken);
+  ```
 
-- Repositories handle persistence only
-- Do not place business rules in repositories
-- Use repositories for EF Core reads/writes and stored procedure execution
-- Keep query methods intent-specific rather than generic where practical
-
-## Service Rules
-
-- Services enforce business rules and validation that depends on data
-- Order processing must remain transactional
-- Stock checks must happen before inventory is reduced
-- Reversals must restore inventory on order update/delete
-- Throw domain exceptions for not found and conflict cases
-
-## DTO Rules
-
-- Use separate create, update, and response DTOs
-- Never return entities directly
-- Keep response DTOs shaped for API consumers
-- Use nested DTOs for order item payloads and responses
-
-## Validation Rules
-
-- Validate requests with FluentValidation
-- Age must be greater than 18 for users
-- Email and phone format rules must be enforced
-- Product price must be greater than zero
-- Product quantity must be zero or greater
-- Order quantity must be greater than zero
-- Order item lists must not be empty
-
-## Error Handling Rules
-
-- All unhandled exceptions must flow through the global middleware
-- Return a consistent error envelope with `success`, `message`, and `errors`
-- Use 404 for missing resources
-- Use 409 for duplicate data violations
-- Use 400 for validation failures
-- Use 401 for authentication failures
-- Use 403 for authorization failures
-- Use 500 for unknown failures
-
-## API Response Format
-
-Every successful endpoint must return:
-
-```json
-{
-  "success": true,
-  "message": "...",
-  "data": {}
-}
-```
-
-## Authentication Rules
-
-- Use JWT bearer authentication
-- Roles are `Admin`, `Manager`, and `Employee`
-- Protect mutating endpoints with role-based authorization
-- Only Admin can delete users, suppliers, products, and orders
-- Employees can create orders but cannot delete data
-
-## Database Rules
-
-- Use SQL Server with EF Core code-first mappings
-- Keep unique constraints on user email, user phone, supplier email, and product name
-- Maintain foreign key relationships explicitly
-- Use a stored procedure for supplier order reporting
-- Preserve transactional integrity in order writes
-
-## Git Commit Rules
-
-- Commit in small logical units when working outside this environment
-- Suggested commit grouping:
-  - initial scaffold
-  - models and DTOs
-  - repositories
-  - services
-  - controllers
-  - auth and Swagger
-  - reporting scripts
-  - documentation
-
-## Never Violate
-
-- Do not expose entities directly in controllers
-- Do not put business logic in controllers
-- Do not skip validation for incoming requests
-- Do not weaken authorization rules without explicit instruction
-- Do not remove the response envelope format
-- Do not bypass the global exception middleware
-- Do not change the order workflow without preserving stock validation and reversal behavior
+### 5. Transactional Integrity
+- Inventory service mutations must run inside a transaction on `TenantDbContext`.
+- Always restore inventory stock (add back quantities) before updating or deleting orders.

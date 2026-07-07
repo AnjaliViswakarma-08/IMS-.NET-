@@ -27,8 +27,8 @@ public sealed class TokenService : ITokenService
             new(JwtRegisteredClaimNames.Email, user.Email),
             new(ClaimTypes.NameIdentifier, user.UserId.ToString()),
             new(ClaimTypes.Name, $"{user.FirstName} {user.LastName}"),
-            new(ClaimTypes.Role, user.Role),
-            new(JwtRegisteredClaimNames.UniqueName, user.Email)
+            new(JwtRegisteredClaimNames.UniqueName, user.Email),
+            new("is_admin", user.IsAdmin.ToString().ToLower())
         };
 
         var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(_options.Key));

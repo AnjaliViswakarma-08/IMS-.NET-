@@ -4,7 +4,6 @@ using IMS.DTOs.Products;
 using IMS.Helpers;
 using IMS.Interfaces;
 using IMS.Models;
-using Microsoft.EntityFrameworkCore;
 
 namespace IMS.Services;
 
@@ -13,18 +12,24 @@ public sealed class ProductService : IProductService
     private readonly IProductRepository _productRepository;
     private readonly ISupplierRepository _supplierRepository;
     private readonly IMapper _mapper;
-    private readonly AppDbContext _dbContext;
+    private readonly TenantDbContext _dbContext;
+    private readonly IActivityLogService _activityLogService;
+    private readonly ShopContext _shopContext;
 
     public ProductService(
         IProductRepository productRepository,
         ISupplierRepository supplierRepository,
         IMapper mapper,
-        AppDbContext dbContext)
+        TenantDbContext dbContext,
+        IActivityLogService activityLogService,
+        ShopContext shopContext)
     {
         _productRepository = productRepository;
         _supplierRepository = supplierRepository;
         _mapper = mapper;
         _dbContext = dbContext;
+        _activityLogService = activityLogService;
+        _shopContext = shopContext;
     }
 
     public async Task<List<ProductResponseDto>> GetAllAsync(CancellationToken cancellationToken)
@@ -63,6 +68,13 @@ public sealed class ProductService : IProductService
         await _productRepository.AddAsync(product, cancellationToken);
         await _dbContext.SaveChangesAsync(cancellationToken);
 
+        await _activityLogService.LogAsync(
+            _shopContext.ShopId,
+            _shopContext.UserId,
+            "Create Product",
+            $"Created product '{product.ProductName}' (Price: {product.Price}, Quantity: {product.QuantityInStock})",
+            cancellationToken);
+
         return _mapper.Map<ProductResponseDto>(product);
     }
 
@@ -84,6 +96,7 @@ public sealed class ProductService : IProductService
         var supplier = await _supplierRepository.GetByIdAsync(dto.SupplierId, cancellationToken)
             ?? throw new NotFoundException($"Supplier {dto.SupplierId} was not found.");
 
+        var oldName = product.ProductName;
         _mapper.Map(dto, product);
         product.SupplierId = supplier.SupplierId;
         _productRepository.Update(product);
@@ -91,6 +104,13 @@ public sealed class ProductService : IProductService
 
         var refreshed = await _productRepository.GetByIdWithSupplierAsync(productId, cancellationToken)
             ?? throw new NotFoundException($"Product {productId} was not found.");
+
+        await _activityLogService.LogAsync(
+            _shopContext.ShopId,
+            _shopContext.UserId,
+            "Update Product",
+            $"Updated product '{oldName}' (ID: {productId}) to name '{product.ProductName}'",
+            cancellationToken);
 
         return _mapper.Map<ProductResponseDto>(refreshed);
     }
@@ -100,7 +120,15 @@ public sealed class ProductService : IProductService
         var product = await _productRepository.GetByIdAsync(productId, cancellationToken)
             ?? throw new NotFoundException($"Product {productId} was not found.");
 
+        var name = product.ProductName;
         _productRepository.Remove(product);
         await _dbContext.SaveChangesAsync(cancellationToken);
+
+        await _activityLogService.LogAsync(
+            _shopContext.ShopId,
+            _shopContext.UserId,
+            "Delete Product",
+            $"Deleted product '{name}' (ID: {productId})",
+            cancellationToken);
     }
 }

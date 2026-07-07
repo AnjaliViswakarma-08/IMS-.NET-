@@ -1,166 +1,130 @@
-# Inventory Management System API
+# Multi-Tenant Inventory Management System (IMS) API
 
-Inventory Management System is a backend-only ASP.NET Core Web API for managing users, suppliers, products, orders, and reporting in a SQL Server database. The API is built with clean layered architecture, repository pattern, JWT authentication, RBAC, and Swagger UI for testing.
+IMS is a backend-only ASP.NET Core 10 Web API designed as a SaaS platform for inventory management. It uses a **database-per-tenant** approach to isolate data for each shop, and includes MailKit-powered email OTP verification, contextual Role-Based Access Control (RBAC), and activity logging.
 
-## Features
+---
 
-- CRUD for users, suppliers, products, and orders
-- JWT authentication with roles: Admin, Manager, Employee
-- Repository and service layers
-- EF Core code-first data access
-- SQL Server stored procedure reporting
-- Global exception middleware
-- Consistent API response wrappers
-- FluentValidation-based request validation
-- Swagger UI with XML comments
-- Seed data for development
+## Key Features
+
+- **Email OTP Verification**: Registration sends a 6-digit OTP code using Gmail SMTP (MailKit) to verify user emails.
+- **Tenant Isolation**: Each approved shop has its own isolated database (e.g. `IMS_Shop_X`), separating inventory data completely.
+- **Shop Applications**: Verified users can submit a shop application (with GST IN, Category, and optional contact info). Maximum 1 shop per user.
+- **Platform Admin Panel**: Seeded platform admin can approve/reject shop applications. Approval automatically provisions the shop's database.
+- **Staff Join & Leave**: Users can search for approved shops by their unique code, apply to join, and leave active staff memberships to switch shops.
+- **Activity Logging**: Captures an audit trail of all inventory write operations (Owner can view, Staff cannot).
+- **Global Error Handling**: Middleware catches all domain and validation exceptions, returning a consistent JSON envelope.
+
+---
 
 ## Tech Stack
 
-- ASP.NET Core Web API (.NET 10)
-- C#
-- Entity Framework Core
-- SQL Server / LocalDB
-- JWT Bearer Authentication
-- AutoMapper
-- FluentValidation
-- Swashbuckle Swagger UI
+- **ASP.NET Core 10**
+- **Entity Framework Core (EF Core)**
+- **SQL Server / LocalDB**
+- **MailKit** (SMTP email delivery)
+- **dotenv.net** (Environment configuration files)
+- **AutoMapper**
+- **FluentValidation**
+- **Swagger UI** (interactive API testing surface)
 
-## Architecture
+---
 
-The project follows a layered structure:
-
-- Controllers: HTTP endpoints only
-- Services: business rules and orchestration
-- Repositories: EF Core queries and stored procedure calls
-- Data: DbContext and entity configuration
-- DTOs: request and response contracts
-- Middleware: global exception handling
-- Mappings: AutoMapper profiles
-- Validators: FluentValidation rules
-
-## Folder Structure
+## Project Structure
 
 ```text
 IMS/
-├── Controllers
-├── Configurations
-├── Data
-├── DTOs
-├── Helpers
-├── Interfaces
-├── Mappings
-├── Middleware
-├── Models
-├── Repositories
-├── Services
-├── StoredProcedures
-├── Validators
-└── Program.cs
+├── Controllers/         # Endpoint routing and validation wrappers
+├── Services/            # Business logic and operations orchestration
+├── Repositories/        # Scoped data access queries
+├── Interfaces/          # Dependency injection contract interfaces
+├── Models/              # Central and Tenant DB entities
+├── DTOs/                # Scoped request and response models
+├── Data/                # DbContexts, Factories, and Seed Initializers
+├── Configurations/      # Fluent API mappings
+├── Helpers/             # Custom attributes, exceptions, options classes
+├── Middleware/          # Global Exception Handling & Tenant interception
+├── Validators/          # Input schema validations
+└── Program.cs           # Configuration and dependency injection entry point
 ```
 
-## Installation
+---
 
-1. Install .NET 10 SDK.
-2. Install SQL Server LocalDB or SQL Server.
-3. Update the connection string in `appsettings.json` if needed.
-4. Restore packages and build the project.
+## Quick Setup & Run
 
+### 1. Configure Secrets (`.env` file)
+Create a `.env` file in the project root directory:
+```env
+DB_CONNECTION_STRING=Server=(localdb)\\MSSQLLocalDB;Database=IMSDb;Trusted_Connection=True;TrustServerCertificate=True
+JWT_ISSUER=IMS
+JWT_AUDIENCE=IMS
+JWT_KEY=IMS_SUPER_SECRET_KEY_CHANGE_ME_1234567890
+JWT_EXPIRY_MINUTES=60
+SMTP_HOST=smtp.gmail.com
+SMTP_PORT=587
+SMTP_USERNAME=your-email@gmail.com
+SMTP_PASSWORD=your-gmail-app-password
+OTP_EXPIRY_MINUTES=10
+```
+
+### 2. Apply Migrations to Central Database
+Run these commands in your terminal:
 ```powershell
-cd "d:\ASP .NET\IMS"
-dotnet restore
-dotnet build
+# Create fresh initial migration for AppDbContext (Platform database)
+dotnet ef migrations add InitialCreate --context AppDbContext
+
+# Apply migration to setup IMSDb and seed Godam Admin
+dotnet ef database update --context AppDbContext
 ```
 
-## Database Setup
-
-The app uses EF Core code-first migrations. On first run, the application calls `MigrateAsync()` and seeds initial data.
-
-Default connection string:
-
-```json
-Server=(localdb)\\MSSQLLocalDB;Database=IMSDb;Trusted_Connection=True;TrustServerCertificate=True
-```
-
-## Migrations
-
-Create the initial migration after the first model changes:
-
+### 3. Run the Project
 ```powershell
-dotnet ef migrations add InitialCreate
-dotnet ef database update
-```
-
-## Running the Project
-
-```powershell
-cd "d:\ASP .NET\IMS"
 dotnet run
 ```
 
-## Swagger URL
+### 4. Interactive Test Surface (Swagger)
+Open: `https://localhost:<port>/swagger`
 
-When running locally, open:
+---
 
-- `https://localhost:<port>/swagger`
+## API Endpoints List
 
-## Authentication
+### 1. Platform Authentication (Public)
+- `POST /api/auth/register` — Registers new account.
+- `POST /api/auth/verify-otp` — Verifies OTP to unlock account.
+- `POST /api/auth/resend-otp` — Resends a fresh OTP.
+- `POST /api/auth/login` — Logs in and returns a JWT token.
 
-Login with:
+### 2. User Profiles
+- `GET /api/profile` — Gets current user profile and active shop context.
+- `PUT /api/profile` — Updates optional profile fields (age, gender, address, phone).
 
-- `POST /api/auth/login`
+### 3. Shop Management
+- `POST /api/shops/apply` — Apply for a shop (requires GST IN).
+- `GET /api/shops/my` — Get owned shop details.
+- `GET /api/shops/search?code=SHOP-XXXXXX` — Search shop by shop code.
+- `GET /api/shops/{id}` — Get shop details by ID.
 
-Seed users:
+### 4. Staff Management
+- `POST /api/staff/join` — Request to join a shop using its shop code.
+- `POST /api/shops/{shopId}/staff/invite` — Invite staff by email (Owner only).
+- `POST /api/shops/{shopId}/staff/{id}/approve` — Approve pending request (Owner only).
+- `POST /api/shops/{shopId}/staff/{id}/reject` — Reject pending request (Owner only).
+- `POST /api/shops/{shopId}/staff/leave` — Leave current shop's active staff list.
+- `GET /api/shops/{shopId}/staff` — List active staff.
+- `GET /api/shops/{shopId}/staff/pending` — List pending staff requests (Owner only).
 
-- `admin@ims.local` / `Admin@123`
-- `manager@ims.local` / `Manager@123`
-- `employee@ims.local` / `Employee@123`
+### 5. Isolated Inventory (Requires `X-Shop-Id` Header)
+- `/api/inventory/suppliers` [GET, POST, PUT, DELETE] — Shop-isolated Supplier CRUD.
+- `/api/inventory/products` [GET, POST, PUT, DELETE] — Shop-isolated Product CRUD.
+- `/api/inventory/orders` [GET, POST, PUT, DELETE] — Shop-isolated Order CRUD (with transaction-based stock updates).
+- `/api/inventory/reports/supplier-orders` [GET] — Stored procedure supplier summary report.
 
-Use the JWT token returned by login in Swagger Authorize.
+### 6. Activity Logs (Audit Trail)
+- `GET /api/shops/{shopId}/logs` — View audit logs of inventory actions (Owner only).
 
-## API List
-
-- `GET /api/users`
-- `GET /api/users/{id}`
-- `POST /api/users`
-- `PUT /api/users/{id}`
-- `DELETE /api/users/{id}`
-- `GET /api/suppliers`
-- `GET /api/suppliers/{id}`
-- `POST /api/suppliers`
-- `PUT /api/suppliers/{id}`
-- `DELETE /api/suppliers/{id}`
-- `GET /api/products`
-- `GET /api/products/{id}`
-- `POST /api/products`
-- `PUT /api/products/{id}`
-- `DELETE /api/products/{id}`
-- `GET /api/orders`
-- `GET /api/orders/{id}`
-- `POST /api/orders`
-- `PUT /api/orders/{id}`
-- `DELETE /api/orders/{id}`
-- `GET /api/reports/supplier-orders`
-
-## Future Improvements
-
-- Add xUnit integration tests
-- Add refresh tokens
-- Add pagination and filtering
-- Add audit logging
-- Add soft delete support
-- Add background jobs for reporting exports
-
-## Response Format
-
-All endpoints return a wrapped response shape:
-
-```json
-{
-  "success": true,
-  "message": "...",
-  "data": {}
-}
-```
-
-Errors use the same structure with `success: false` and an `errors` array.
+### 7. Platform Admin
+- `GET /api/admin/users` — List platform users.
+- `GET /api/admin/shops` — List all shops.
+- `GET /api/admin/shops/pending` — List pending shop applications.
+- `POST /api/admin/shops/{id}/approve` — Approves application and provisions isolated database.
+- `POST /api/admin/shops/{id}/reject` — Rejects application.

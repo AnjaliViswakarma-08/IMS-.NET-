@@ -7,9 +7,9 @@ namespace IMS.Repositories;
 
 public sealed class OrderRepository : IOrderRepository
 {
-    private readonly AppDbContext _dbContext;
+    private readonly TenantDbContext _dbContext;
 
-    public OrderRepository(AppDbContext dbContext)
+    public OrderRepository(TenantDbContext dbContext)
     {
         _dbContext = dbContext;
     }
@@ -17,7 +17,6 @@ public sealed class OrderRepository : IOrderRepository
     public Task<List<Order>> GetAllAsync(CancellationToken cancellationToken) =>
         _dbContext.Orders
             .AsNoTracking()
-            .Include(order => order.User)
             .Include(order => order.OrderItems)
             .ThenInclude(orderItem => orderItem.Product)
             .OrderByDescending(order => order.OrderDate)
@@ -28,7 +27,6 @@ public sealed class OrderRepository : IOrderRepository
 
     public Task<Order?> GetByIdWithItemsAsync(int orderId, CancellationToken cancellationToken) =>
         _dbContext.Orders
-            .Include(order => order.User)
             .Include(order => order.OrderItems)
             .ThenInclude(orderItem => orderItem.Product)
             .FirstOrDefaultAsync(order => order.OrderId == orderId, cancellationToken);

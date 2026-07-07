@@ -1,204 +1,179 @@
 # Database Documentation
 
-## ER Diagram
+This document describes the database schema of the Multi-Tenant Inventory Management System. It uses a **database-per-tenant** architecture with SQL Server.
+
+---
+
+## Database Architecture Overview
+
+The system uses two types of databases:
+1. **Central Database (`IMSDb`)**: Stores platform-wide metadata, users, profiles, shop applications, staff memberships, and audit logs.
+2. **Tenant Databases (`IMS_Shop_X`)**: Each approved shop has its own isolated database that stores inventory data (Suppliers, Products, Orders, and OrderItems).
 
 ```text
-Supplier (1) ----< Product (many)
-User (1) ------< Order (many)
-Order (1) ----< OrderItem (many)
-Product (1) ---< OrderItem (many)
+  [ Central IMSDb ]
+    ├── Users (Platform accounts)
+    ├── UserProfiles (Optional user profile data)
+    ├── OtpVerifications (Registration email OTPs)
+    ├── Shops (Shop applications, codes, and DB names)
+    ├── ShopStaff (Staff memberships and approvals)
+    └── ActivityLogs (Shop audit logs)
+
+  [ Tenant Database: IMS_Shop_1 ]
+    ├── Suppliers (Isolated suppliers)
+    ├── Products (Isolated products)
+    ├── Orders (Isolated orders)
+    └── OrderItems (Isolated order items)
+
+  [ Tenant Database: IMS_Shop_2 ]
+    ├── Suppliers
+    ├── Products
+    ├── Orders
+    └── OrderItems
 ```
 
-## Tables
+---
 
-### Users
+## 1. Central Database Schema (`IMSDb`)
 
-- `UserId` int, primary key, identity
-- `FirstName` nvarchar(100), required
-- `LastName` nvarchar(100), required
-- `Age` int, required
-- `Gender` nvarchar(20), required
-- `Address` nvarchar(250), required
-- `Phone` nvarchar(20), required, unique
-- `Email` nvarchar(200), required, unique
-- `Role` nvarchar(50), required
-- `PasswordHash` nvarchar(500), required
-- `CreatedDate` datetime2, required
+Mapped via `AppDbContext`. Created and updated using EF Core Migrations.
 
-### Suppliers
+### Users Table
+Stores central accounts.
+- `UserId` (int, Primary Key, Identity)
+- `FirstName` (nvarchar(100), Required)
+- `LastName` (nvarchar(100), Required)
+- `Email` (nvarchar(200), Required, Unique)
+- `PasswordHash` (nvarchar(500), Required)
+- `IsEmailVerified` (bit, Required)
+- `IsAdmin` (bit, Required)
+- `CreatedDate` (datetime2, Required)
 
-- `SupplierId` int, primary key, identity
-- `SupplierName` nvarchar(150), required
-- `ContactPerson` nvarchar(150), required
-- `Phone` nvarchar(20), required
-- `Email` nvarchar(200), required, unique
-- `Address` nvarchar(250), required
+### UserProfiles Table
+Stores optional profile fields (1-to-1 with Users).
+- `Id` (int, Primary Key, Identity)
+- `UserId` (int, Foreign Key to Users.UserId, Unique)
+- `Age` (int, Nullable)
+- `Gender` (nvarchar(20), Nullable)
+- `Address` (nvarchar(250), Nullable)
+- `Phone` (nvarchar(20), Nullable)
+- `UpdatedAt` (datetime2, Required)
 
-### Products
+### OtpVerifications Table
+Stores verification codes sent via email.
+- `Id` (int, Primary Key, Identity)
+- `UserId` (int, Foreign Key to Users.UserId)
+- `OtpCode` (nvarchar(6), Required)
+- `ExpiresAt` (datetime2, Required)
+- `IsUsed` (bit, Required)
+- `CreatedAt` (datetime2, Required)
 
-- `ProductId` int, primary key, identity
-- `ProductName` nvarchar(150), required, unique
-- `Description` nvarchar(500), required
-- `Price` decimal(18,2), required
-- `QuantityInStock` int, required
-- `SupplierId` int, foreign key to Suppliers
-- `CreatedDate` datetime2, required
+### Shops Table
+Stores shop application details (1 shop maximum per user).
+- `ShopId` (int, Primary Key, Identity)
+- `ShopName` (nvarchar(200), Required)
+- `Address` (nvarchar(500), Required)
+- `GstIn` (nvarchar(15), Required, Unique)
+- `Email` (nvarchar(200), Nullable)
+- `Website` (nvarchar(300), Nullable)
+- `Phone` (nvarchar(20), Nullable)
+- `Description` (nvarchar(1000), Nullable)
+- `Category` (nvarchar(100), Nullable)
+- `OwnerId` (int, Foreign Key to Users.UserId, Unique)
+- `Status` (nvarchar(20), Required) — "Pending", "Approved", "Rejected"
+- `DatabaseName` (nvarchar(100), Nullable) — "IMS_Shop_X"
+- `ShopCode` (nvarchar(20), Nullable, Unique) — "SHOP-XXXXXX"
+- `CreatedDate` (datetime2, Required)
+- `ApprovedDate` (datetime2, Nullable)
 
-### Orders
+### ShopStaff Table
+Tracks staff requests, invites, and leave history.
+- `Id` (int, Primary Key, Identity)
+- `ShopId` (int, Foreign Key to Shops.ShopId)
+- `UserId` (int, Foreign Key to Users.UserId)
+- `Status` (nvarchar(20), Required) — "Pending", "Active", "Left"
+- `RequestedDate` (datetime2, Required)
+- `ApprovedDate` (datetime2, Nullable)
+- `LeftDate` (datetime2, Nullable)
 
-- `OrderId` int, primary key, identity
-- `OrderDate` datetime2, required
-- `UserId` int, foreign key to Users
-- `TotalAmount` decimal(18,2), required
+### ActivityLogs Table
+Stores audit logs for shop owners.
+- `Id` (int, Primary Key, Identity)
+- `ShopId` (int, Foreign Key to Shops.ShopId)
+- `UserId` (int, Foreign Key to Users.UserId)
+- `Action` (nvarchar(100), Required) — e.g. "Create Product"
+- `Details` (nvarchar(1000), Required)
+- `Timestamp` (datetime2, Required)
 
-### OrderItems
+---
 
-- `OrderItemId` int, primary key, identity
-- `OrderId` int, foreign key to Orders
-- `ProductId` int, foreign key to Products
-- `Quantity` int, required
-- `UnitPrice` decimal(18,2), required
-- `TotalPrice` decimal(18,2), required
+## 2. Tenant Database Schema (`IMS_Shop_X`)
 
-## Relationships
+Mapped via `TenantDbContext`. Provisioned dynamically on shop approval using EF Core `Database.EnsureCreated()`.
 
-- One supplier can have many products
-- One user can have many orders
-- One order can have many order items
-- One product can appear in many order items
+### Suppliers Table
+- `SupplierId` (int, Primary Key, Identity)
+- `SupplierName` (nvarchar(150), Required)
+- `ContactPerson` (nvarchar(150), Required)
+- `Phone` (nvarchar(20), Required)
+- `Email` (nvarchar(200), Required, Unique)
+- `Address` (nvarchar(250), Required)
 
-## Foreign Keys
+### Products Table
+- `ProductId` (int, Primary Key, Identity)
+- `ProductName` (nvarchar(150), Required, Unique)
+- `Description` (nvarchar(500), Required)
+- `Price` (decimal(18,2), Required)
+- `QuantityInStock` (int, Required)
+- `SupplierId` (int, Foreign Key to Suppliers.SupplierId)
+- `CreatedDate` (datetime2, Required)
 
-- `Products.SupplierId -> Suppliers.SupplierId`
-- `Orders.UserId -> Users.UserId`
-- `OrderItems.OrderId -> Orders.OrderId`
-- `OrderItems.ProductId -> Products.ProductId`
+### Orders Table
+- `OrderId` (int, Primary Key, Identity)
+- `OrderDate` (datetime2, Required)
+- `UserId` (int, Required) — FK referencing Users in the Central DB (Not physically joined)
+- `TotalAmount` (decimal(18,2), Required)
 
-## Indexes
+### OrderItems Table
+- `OrderItemId` (int, Primary Key, Identity)
+- `OrderId` (int, Foreign Key to Orders.OrderId)
+- `ProductId` (int, Foreign Key to Products.ProductId)
+- `Quantity` (int, Required)
+- `UnitPrice` (decimal(18,2), Required)
+- `TotalPrice` (decimal(18,2), Required)
 
-- Unique index on `Users.Email`
-- Unique index on `Users.Phone`
-- Unique index on `Suppliers.Email`
-- Unique index on `Products.ProductName`
+---
 
-## Constraints
+## Stored Procedure Reporting (In Tenant Databases)
 
-- User age must be greater than 18
-- Product price must be greater than 0
-- Product quantity must be greater than or equal to 0
-- Order item quantity must be greater than 0
-- Order totals and line totals use decimal precision `18,2`
+Each tenant database contains a reporting stored procedure to aggregate supplier orders.
 
-## Migration Steps
-
-1. Update the entity model or configuration.
-2. Run a migration command.
-3. Apply the migration to the database.
-4. Verify the generated schema in SQL Server.
-
-Example commands:
-
-```powershell
-dotnet ef migrations add InitialCreate
-dotnet ef database update
-```
-
-## SQL Server Setup
-
-- Use LocalDB for local development or a SQL Server instance for deployment
-- Ensure `TrustServerCertificate=True` is enabled for local testing if needed
-- Confirm the connection string in `appsettings.json`
-
-## Database Creation
-
-The application uses EF Core code-first and creates the database during startup after migrations are applied.
-
-Seeded development database name:
-
-- `IMSDb`
-
-## Seed Data
-
-Seeded data includes:
-
-- Admin user
-- Manager user
-- Employee user
-- Sample suppliers
-- Sample products
-
-Default login credentials:
-
-- `admin@ims.local` / `Admin@123`
-- `manager@ims.local` / `Manager@123`
-- `employee@ims.local` / `Employee@123`
-
-## Stored Procedure Creation
-
-The reporting script is stored in:
-
-- `StoredProcedures/sp_GetSupplierOrderReport.sql`
-
-It creates the procedure:
-
-- `dbo.sp_GetSupplierOrderReport`
-
-### Procedure Logic
-
-The procedure returns:
-
-- Supplier Name
-- Total Quantity Ordered
-- Total Order Value
-
-It aggregates data from suppliers, products, and order items.
-
-## Stored Procedure Execution
-
-Example:
-
+**SQL Script**: [StoredProcedures/sp_GetSupplierOrderReport.sql](file:///f:/Projects/IMS-.NET-/StoredProcedures/sp_GetSupplierOrderReport.sql)
 ```sql
-EXEC dbo.sp_GetSupplierOrderReport;
+CREATE OR ALTER PROCEDURE dbo.sp_GetSupplierOrderReport
+AS
+BEGIN
+    SET NOCOUNT ON;
+
+    SELECT
+        s.SupplierName,
+        COALESCE(SUM(oi.Quantity), 0) AS TotalQuantityOrdered,
+        COALESCE(SUM(oi.TotalPrice), 0) AS TotalOrderValue
+    FROM Suppliers AS s
+    LEFT JOIN Products AS p ON p.SupplierId = s.SupplierId
+    LEFT JOIN OrderItems AS oi ON oi.ProductId = p.ProductId
+    GROUP BY s.SupplierName
+    ORDER BY s.SupplierName;
+END;
 ```
 
-The API endpoint calls the same procedure through the reporting repository.
+---
 
-## Sample SQL Queries
+## Database Seeding (Central DB)
 
-```sql
-SELECT * FROM Users;
-SELECT * FROM Suppliers;
-SELECT * FROM Products;
-SELECT * FROM Orders;
-SELECT * FROM OrderItems;
-```
+When the application starts, it runs `DbInitializer.InitializeAsync` to migrate the central database and seed the platform administrator.
 
-## Testing Checklist
-
-- Confirm the database exists
-- Confirm tables are created
-- Confirm relationships are enforced
-- Confirm unique constraints work
-- Confirm seeded data exists
-- Confirm login works with seeded users
-- Confirm order creation reduces stock
-- Confirm order delete restores stock
-- Confirm report procedure returns expected totals
-
-## Swagger Testing Workflow
-
-1. Open Swagger UI.
-2. Call `/api/auth/login`.
-3. Copy the JWT token.
-4. Click Authorize in Swagger.
-5. Test CRUD endpoints.
-6. Test the report endpoint.
-7. Validate authorization by trying protected actions with different roles.
-
-## Troubleshooting
-
-- If login fails, check the seeded credentials and JWT settings.
-- If EF migrations fail, verify the SQL Server connection string.
-- If Swagger does not show comments, confirm XML documentation output is enabled.
-- If report results are empty, verify that orders and products exist in the database.
-- If stock does not change, confirm the order endpoints are calling the service layer and not bypassing it.
+### Seeded Admin Credentials
+- **Email**: `godamm.warehouse@gmail.com`
+- **Password**: `Admin@Godam1097`
+- **Role/Privilege**: `IsAdmin = true` (pre-verified, bypasses OTP requirement)

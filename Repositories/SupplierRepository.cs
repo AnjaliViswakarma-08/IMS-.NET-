@@ -7,9 +7,9 @@ namespace IMS.Repositories;
 
 public sealed class SupplierRepository : ISupplierRepository
 {
-    private readonly AppDbContext _dbContext;
+    private readonly TenantDbContext _dbContext;
 
-    public SupplierRepository(AppDbContext dbContext)
+    public SupplierRepository(TenantDbContext dbContext)
     {
         _dbContext = dbContext;
     }

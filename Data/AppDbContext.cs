@@ -1,5 +1,4 @@
 using IMS.Models;
-using IMS.Models.Reports;
 using Microsoft.EntityFrameworkCore;
 
 namespace IMS.Data;
@@ -12,19 +11,26 @@ public sealed class AppDbContext : DbContext
 
     public DbSet<User> Users => Set<User>();
 
-    public DbSet<Supplier> Suppliers => Set<Supplier>();
+    public DbSet<UserProfile> UserProfiles => Set<UserProfile>();
 
-    public DbSet<Product> Products => Set<Product>();
+    public DbSet<OtpVerification> OtpVerifications => Set<OtpVerification>();
 
-    public DbSet<Order> Orders => Set<Order>();
+    public DbSet<Shop> Shops => Set<Shop>();
 
-    public DbSet<OrderItem> OrderItems => Set<OrderItem>();
+    public DbSet<ShopStaff> ShopStaff => Set<ShopStaff>();
 
-    public DbSet<SupplierOrderReportResult> SupplierOrderReportResults => Set<SupplierOrderReportResult>();
+    public DbSet<ActivityLog> ActivityLogs => Set<ActivityLog>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);
-        modelBuilder.ApplyConfigurationsFromAssembly(typeof(AppDbContext).Assembly);
+
+        // Apply only central DB configurations
+        modelBuilder.ApplyConfiguration(new Configurations.UserConfiguration());
+        modelBuilder.ApplyConfiguration(new Configurations.UserProfileConfiguration());
+        modelBuilder.ApplyConfiguration(new Configurations.OtpVerificationConfiguration());
+        modelBuilder.ApplyConfiguration(new Configurations.ShopConfiguration());
+        modelBuilder.ApplyConfiguration(new Configurations.ShopStaffConfiguration());
+        modelBuilder.ApplyConfiguration(new Configurations.ActivityLogConfiguration());
     }
 }

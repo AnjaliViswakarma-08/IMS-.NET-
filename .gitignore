@@ -1,7 +1,4 @@
 bin/
 obj/
-.vs/
+.env
 *.user
-*.suo
-*.cache
-*.log

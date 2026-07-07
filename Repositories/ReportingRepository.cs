@@ -1,16 +1,15 @@
 using IMS.Data;
 using IMS.DTOs.Reports;
 using IMS.Interfaces;
-using IMS.Models.Reports;
 using Microsoft.EntityFrameworkCore;
 
 namespace IMS.Repositories;
 
 public sealed class ReportingRepository : IReportingRepository
 {
-    private readonly AppDbContext _dbContext;
+    private readonly TenantDbContext _dbContext;
 
-    public ReportingRepository(AppDbContext dbContext)
+    public ReportingRepository(TenantDbContext dbContext)
     {
         _dbContext = dbContext;
     }

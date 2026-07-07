@@ -11,10 +11,9 @@ public sealed class OrderConfiguration : IEntityTypeConfiguration<Order>
         builder.HasKey(order => order.OrderId);
         builder.Property(order => order.OrderDate).IsRequired();
         builder.Property(order => order.TotalAmount).HasPrecision(18, 2);
+        builder.Property(order => order.UserId).IsRequired();
 
-        builder.HasOne(order => order.User)
-            .WithMany(user => user.Orders)
-            .HasForeignKey(order => order.UserId)
-            .OnDelete(DeleteBehavior.Restrict);
+        // User navigation is not mapped to tenant database
+        builder.Ignore(order => order.User);
     }
 }
